@@ -1,54 +1,47 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useState } from "react"
+import { useI18n } from "../../i18n/context"
 import "./VoiceProgressPopup.css"
 
-import { useI18n } from "../../i18n/context"
+const barShape = [.35,.65,.9,.5,1,.72,.88,.48,.8,.58,.92,.4]
 
-export default function VoiceProgressPopup({ phase, transcript, message, draft, onRetry, onClose, onType, onReview }) {
+export default function VoiceProgressPopup({ phase, transcript, message, draft, level = 0, onRetry, onFinish, onPause, onClose, onType, onReview }) {
     const { t, lang } = useI18n()
     const [typed, setTyped] = useState("")
     const listening = phase === "listening"
-    const bodyRef = useRef(null)
-    const cardRef = useRef(null)
-
-    useLayoutEffect(() => {
-        const body = bodyRef.current
-        const card = cardRef.current
-        if (!body) return
-        body.scrollTop = listening && card
-            ? Math.max(0, card.offsetTop + card.offsetHeight - body.clientHeight)
-            : 0
-    }, [listening, phase, transcript, message, draft])
+    const busy = phase === "transcribing" || phase === "analyzing"
+    const guiding = phase === "preparing" || phase === "speaking"
+    const connecting = phase === "starting"
+    const active = listening || busy || guiding || connecting
+    const detected = level > .12
 
     if (phase === "idle") return null
     return (
         <aside className="voice-progress-popup" aria-label={t("voice.popupAria")} data-phase={phase}>
             <header className="voice-progress-header">
-                <strong className="voice-progress-guide">{t("voice.guide")}</strong>
-                <button type="button" className="voice-progress-close" onClick={onClose}>{t("common.close")}</button>
-            </header>
-            <div className="voice-progress-body" ref={bodyRef}>
-                <h2 role="status" className={listening ? "voice-progress-mic" : undefined}>
-                    {listening && <span aria-hidden="true" />}{t(`voice.phase.${phase}`)}
-                </h2>
-                <div className="voice-progress-main">
-                    <div role="status" aria-live="polite" aria-atomic="true">
-                        {lang !== "ko" && <p className="voice-progress-note">{t("voice.koreanOnly")}</p>}
-                        {message && <p className="voice-caption">{message}</p>}
+                <div className="voice-header-line">
+                    <strong className="voice-progress-guide">{t("voice.guide")}</strong>
+                    <button type="button" className="voice-progress-close" onClick={onClose}>{t("common.close")}</button>
+                </div>
+                <div className="voice-state" data-active={listening || undefined}>
+                    <div className="voice-state-copy">
+                        <h2 role="status"><span className={busy || connecting || phase === "preparing" ? "voice-spinner" : "voice-state-dot"} aria-hidden="true" />{t(`voice.phase.${phase}`)}</h2>
+                        {listening && <p>{t(detected ? "voice.detected" : "voice.awaiting")}</p>}
                     </div>
-                    {phase === "retry" && (
-                        <button type="button" className="voice-retry" onClick={onRetry}>
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                                <rect x="9" y="2" width="6" height="12" rx="3" />
-                                <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6" />
-                            </svg>
-                            {t("voice.retry")}
-                        </button>
+                    {listening && (
+                        <div className="voice-wave" aria-hidden="true" data-detected={detected || undefined}>
+                            {barShape.map((shape,index)=><span key={index} style={{"--bar-level":Math.max(.12,level*shape)}}/>)}
+                        </div>
                     )}
+                </div>
+            </header>
+            <div className="voice-progress-body">
+                <div role="status" aria-live="polite" aria-atomic="true">
+                    {lang !== "ko" && <p className="voice-progress-note">{t("voice.koreanOnly")}</p>}
+                    {message && <p className="voice-caption">{message}</p>}
                 </div>
                 <div className="voice-progress-details">
                     {transcript && (
-                        <div className="voice-progress-card" ref={cardRef}>
+                        <div className="voice-progress-card">
                             <strong>{t(listening ? "voice.live" : "voice.transcript")}</strong>
                             <p>“{transcript}”</p>
                         </div>
@@ -56,15 +49,23 @@ export default function VoiceProgressPopup({ phase, transcript, message, draft, 
                     {draft && <p className="voice-progress-draft"><strong>{t("voice.draft")}</strong> {draft}</p>}
                 </div>
             </div>
-            <form className="voice-text" onSubmit={event=>{
-                event.preventDefault()
-                if (typed.trim()) { onType(typed.trim()); setTyped("") }
-            }}>
-                <input aria-label="주문 직접 입력" value={typed} onChange={e=>setTyped(e.target.value)}
-                    placeholder="예: 아아 두 잔" maxLength={200} disabled={phase==="analyzing"}/>
-                <button disabled={!typed.trim() || phase==="analyzing"}>전송</button>
-                {draft && <button type="button" disabled={phase==="analyzing"} onClick={onReview}>주문 확인</button>}
-            </form>
+            <div className="voice-progress-footer">
+                <div className="voice-controls">
+                    {listening && <button type="button" className="voice-action-primary" onClick={onFinish}>{t("voice.finish")}</button>}
+                    {guiding && <button type="button" className="voice-action-primary" onClick={onRetry}>{t("voice.skipGuide")}</button>}
+                    {!active && <button type="button" className="voice-action-primary" onClick={onRetry}>{t("voice.retry")}</button>}
+                    {active && <button type="button" className="voice-action-cancel" onClick={()=>onPause()}>{t("voice.cancelTurn")}</button>}
+                </div>
+                <form className="voice-text" onSubmit={event=>{
+                    event.preventDefault()
+                    if (typed.trim()) { onType(typed.trim()); setTyped("") }
+                }}>
+                    <input aria-label="주문 직접 입력" value={typed} onChange={e=>setTyped(e.target.value)}
+                        placeholder="예: 아아 두 잔" maxLength={200} disabled={busy}/>
+                    <button disabled={!typed.trim() || busy}>전송</button>
+                    {draft && <button type="button" disabled={busy} onClick={onReview}>{t("dock.review")}</button>}
+                </form>
+            </div>
         </aside>
     )
 }

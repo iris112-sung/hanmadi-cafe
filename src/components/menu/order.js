@@ -27,29 +27,27 @@ export function mergeItems(cart, incoming) {
 
 const compact = s => s.replace(/[\s,.!?~。]/g,'').toLowerCase()
 const qtyPattern = new RegExp('('+countPattern+')(?:개|잔|조각|병|컵|인분|(?=빼|추가|줘|주세요)|(?=으로|로바|만$)|$)')
-const yes = /^(네|예|응|그래|좋아요|맞아요|확정|주문확정|확정해줘|네확정해주세요|네주문할게요|네결제해주세요|네해주세요|주문확정해줘|진행해줘)$/
-const no = /^(아니요?|아뇨|됐어요|취소|결제취소|돌아가|잠깐만?)$/
 const price = cart => total(cart).toLocaleString('ko-KR')+'원'
 const unit = m => m.temps.length?'잔':'개'
-const signature = cart => JSON.stringify(cart.map(i=>[i.key,i.quantity,total([i])]))
+const stopVoice = /^(?:그만(?:할래|할게|할께|해|해주세요|하고싶어|요)?|잠깐만?|됐어요|음성(?:주문|인식)?(?:취소|중지|종료)(?:해줘|해주세요)?|말하기(?:취소|중지|그만)(?:해줘|해주세요)?|취소(?:해줘|해주세요)?|결[제재]취소|아니요?|아뇨)$/
 
-export function intent(text,context={}) {
+export function intent(text) {
     const s=compact(text)
-    if(yes.test(s))return context.pending?'confirm':'ask'
-    if(no.test(s)&&context.pending)return 'cancel'
+    if(stopVoice.test(s)||/(?:음성(?:주문|인식)?|말하기)(?:를|을)?(?:취소|중지|종료|그만)/.test(s)||/(?:그만|그만할게|그만할래|그만하고싶어|그만해줘|그만해주세요|취소할래|취소할게|잠깐만)(?:요)?$/.test(s))return 'stop'
     if(/^(장바구니|주문|전부|모두|전체|다)(를|을)?(전부|모두|전체|다)?(비워|취소|지워|삭제)(줘|해줘|주세요|해 주세요)?$/.test(s))return 'clear'
-    if(/추천/.test(s)&&/말고/.test(s)&&!/주문|결제|계산/.test(s))return 'recommend'
-    if(/말고|하지마|하지않|안담|안할|안해|안줘|넣지마|안살|안먹|안시|주지마|결제취소/.test(s))return 'ask'
-    if(/얼마|가격|합계|총액|있나요|있어요|알려줘|주문내역|주문확인|뭐담/.test(s))return 'info'
-    if(/결제|계산|주문(할게|할께|하겠|완료|확정|끝|접수|진행|마칠)|이대로|그대로주문|이렇게주문|주문해줘|주문해주세요/.test(s))return 'checkout'
+    if(/추천/.test(s)&&/말고/.test(s)&&!/주문|결[제재]|계산/.test(s))return 'recommend'
+    if(/말고|하지마|하지않|안담|안할|안해|안줘|넣지마|안살|안먹|안시|주지마|결[제재]취소|미결[제재]|결[제재]안/.test(s))return 'ask'
+    if(/얼마|가격|합계|총액|있나요|있어요|알려줘|뭐담|됐나요|되었나요|했나요|완료됐는지/.test(s))return 'info'
+    if(/결[제재](?:가|를|는|은)?(?:완료|해줘|해주세요|해주라|해주시겠어요|해달라|할게|할께|하겠|하기|해|해요|끝|진행|부탁)|계산(?:해줘|해주세요|할게|할께|완료|해요)|주문(?:을|이|는)?(?:완료|확정|끝|접수|진행|마칠)/.test(s)||/^(?:결[제재]|계산|확정)$/.test(s))return 'complete'
+    if(/주문확인|주문내역확인|이대로|그대로주문|이렇게주문|주문(할게|할께|하겠)|주문해줘|주문해주세요/.test(s))return 'checkout'
+    if(/주문내역/.test(s))return 'info'
     if(/빼|취소|삭제|지워|제거|빼기/.test(s))return 'remove'
     if(/바꿔|바꾸|변경|수정|정정|줄여|늘려|개만|잔만|조각만|^아니.*(개|잔)|^(?:\d+|한|두|세|네)(개|잔)(으로|로)$/.test(s))return 'set'
-
+    if(/^(네|예|응|그래|좋아요|맞아요|네해주세요|진행해줘)$/.test(s))return 'ask'
     if(/그거|그걸|그것|그메뉴|그걸로|그거로|추천한걸|그대로줘|그걸루/.test(s))return 'accept'
     if(/추천|어떤게|뭐가좋|달달|달콤|달짝|고소|상큼|안단|덜단|다른거|다른걸|덜달|진한거|인기있는/.test(s))return 'recommend'
     return 'add'
 }
-
 export function historyOf(context) {
     if(!Array.isArray(context?.history))return []
     return context.history.slice(-6).filter(h=>['user','assistant'].includes(h?.role)&&typeof h.content==='string')
@@ -96,21 +94,20 @@ export function interpret(text, cart, decision, context={}) {
     cart=mergeItems([],cart)
     context=context||{}
     const s=compact(text)
-    let action=intent(text,context)
+    let action=intent(text)
     const {found,rest}=matchMenu(s)
     if(action==='set' && found.length===1 && !cart.some(i=>i.id===found[0].id) && /(?:개|잔|조각)만/.test(s) && !/바꿔|변경|수정|정정|줄여|늘려|^아니/.test(s))action='add'
     const last=findMenu(context.suggestion)
     function reply(action,message,lines=cart,suggestion=null) {
         const history=[...historyOf(context),{role:'user',content:text},{role:'assistant',content:message}].slice(-6)
-        const pending=action==='checkout'?signature(lines):null
-        return {action,message,cart:lines,suggestion,context:{history,suggestion,pending}}
+        return {action,message,cart:lines,suggestion,context:{history,suggestion}}
     }
     const ask=message=>reply('ask',message)
     if(action==='clear')return reply(action,'장바구니를 비웠어요.',[])
-    if(action==='cancel')return reply(action,'주문을 보류했어요. 장바구니는 그대로예요.')
-    if(action==='confirm'){
-        if(!cart.length||context.pending!==signature(cart))return ask('주문 내역을 다시 확인해 주세요.')
-        return reply('complete','시연 주문을 접수했어요.')
+    if(action==='stop')return reply('stop','음성 주문을 멈췄어요. 담은 메뉴는 그대로예요.')
+    if(action==='complete'){
+        if(!cart.length)return ask('먼저 메뉴를 골라 주세요.')
+        return reply('complete','시연 주문이 접수되었어요. 합계 '+price(cart)+'입니다.')
     }
     const describe=line=>{
         const m=findMenu(line.id)
@@ -120,7 +117,7 @@ export function interpret(text, cart, decision, context={}) {
     if(action==='checkout'||action==='info'){
         if(!cart.length)return ask('먼저 메뉴를 골라 주세요.')
         const summary=cart.map(describe).join(', ')+'. 합계 '+price(cart)+'입니다.'
-        return reply(action,summary+(action==='checkout'?' 시연 주문을 확정할까요? 네 또는 아니요로 답해 주세요.':''))
+        return reply(action,summary+(action==='checkout'?' 결제하려면 “결제 완료” 또는 “주문 완료”라고 말씀해 주세요.':''))
     }
     if(action==='ask')return ask('추가하거나 변경할 메뉴를 말씀해 주세요.')
     const sold=found.find(m=>m.soldOut)

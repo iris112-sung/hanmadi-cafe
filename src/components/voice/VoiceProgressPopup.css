@@ -66,20 +66,6 @@
     line-height: 1.45;
 }
 
-.voice-progress-mic {
-    color: #0d5374;
-    font-weight: 700;
-}
-
-.voice-progress-mic > span {
-    display: inline-block;
-    width: 0.7em;
-    height: 0.7em;
-    border-radius: 50%;
-    background: #007e68;
-    margin-right: 5px;
-}
-
 .voice-progress-card {
     padding: 0.75rem 1rem;
     border: 1px solid #c8daf2;
@@ -92,59 +78,6 @@
 
 .voice-progress-popup .voice-progress-draft {
     margin: 1rem 0 0;
-}
-
-.voice-progress-main {
-    margin: 0.75rem 0 1.75rem;
-    overflow-y: visible;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.voice-progress-main [role="status"] > :last-child {
-    margin-bottom: 0;
-}
-
-.voice-progress-main [role="status"] {
-    min-width: 0;
-}
-
-.voice-retry {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    min-height: 3.5rem;
-    padding: 0.85rem 1.25rem;
-    gap: 0.5rem;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 1.1rem;
-    line-height: 1.3;
-    color: white;
-    background: linear-gradient(115deg, #2254c9, #00788b);
-    box-shadow: 0 5px 12px #154fb62e;
-}
-
-.voice-retry:hover {
-    background: linear-gradient(115deg, #1944b4, #006879);
-}
-
-.voice-retry:active {
-    box-shadow: inset 0 2px 4px #123b9b40;
-}
-
-@container (max-width: 26rem) {
-    .voice-progress-main {
-        flex-direction: column-reverse;
-        align-items: stretch;
-    }
-    .voice-retry {
-        align-self: center;
-        width: min(100%, 15rem);
-    }
 }
 
 .voice-progress-popup .voice-caption {
@@ -174,6 +107,27 @@
     max-height: max(10rem, calc(100dvh - var(--first-row-bottom, 0px) - 24px));
 }
 
-.voice-page-v2[data-recommendations] .voice-progress-main {
-    margin: 0.5rem 0 0.75rem;
-}
+
+.voice-progress-header { display:grid; gap:10px; }
+.voice-header-line { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.voice-state { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; min-height:76px; padding:12px 14px; border:1px solid #c9d9e7; border-radius:16px; background:#f2f6fa; }
+.voice-state[data-active]{background:#e3f4eb;border-color:#83c1a7;color:#104c38;}
+.voice-state h2 {display:flex;align-items:center;gap:9px;font-size:1.25rem;line-height:1.4;}
+.voice-state p {margin:3px 0 0;font-size:1rem;color:inherit;}
+.voice-state-dot {flex:none;width:12px;height:12px;border-radius:50%;background:#52758c;}
+.voice-state[data-active] .voice-state-dot {background:#00835c;box-shadow:0 0 0 4px #00835c20;}
+.voice-spinner {flex:none;width:18px;height:18px;border:3px solid #bdd0de;border-top-color:#146281;border-radius:50%;animation:voice-spin .8s linear infinite;}
+@keyframes voice-spin {to{transform:rotate(360deg)}}
+.voice-wave {display:flex;align-items:center;justify-content:center;gap:3px;height:42px;min-width:84px;}
+.voice-wave span {width:4px;height:36px;border-radius:4px;background:#37896d;transform:scaleY(var(--bar-level));transform-origin:center;transition:transform 100ms linear;}
+.voice-wave[data-detected] span {background:#00794e;}
+.voice-progress-details {margin-top:12px;}
+.voice-progress-footer {display:grid;gap:8px;}
+.voice-controls {display:flex;flex-wrap:wrap;gap:8px;}
+.voice-controls button {flex:1;min-width:126px;min-height:50px;border:2px solid transparent;border-radius:12px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;}
+.voice-action-primary {background:#174c3b;color:white;}
+.voice-action-cancel {background:#fff4f0;color:#9a341c;border-color:#e2a99a!important;}
+.voice-controls button:focus-visible {outline:3px solid #b67100;outline-offset:3px;}
+.voice-page-v2[data-recommendations] .voice-progress-popup {max-height:min(calc(100dvh - 24px),max(24rem,calc(100dvh - var(--first-row-bottom,0px) - 24px)));}
+@media(max-width:760px){.voice-state{min-height:68px;padding:9px 10px}.voice-state h2{font-size:1.12rem}.voice-state p{font-size:.9rem}.voice-wave{gap:2px;min-width:65px}.voice-wave span{width:3px}.voice-controls button{font-size:16px;min-height:48px}.voice-progress-popup .voice-caption{font-size:1.12rem}}
+@media(prefers-reduced-motion:reduce){.voice-spinner{animation:none}.voice-wave span{transition:none}}

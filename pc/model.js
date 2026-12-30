@@ -29,7 +29,7 @@ export async function runModel(task,body) {
     if(typeof text!=='string'||!text.trim()||text.length>200||!Array.isArray(cart)||cart.length>40)throw Error('입력을 확인해 주세요.')
     const context=body.context||{}
     if((body.revision||'initial')!==revision)return {cart,message:'메뉴판이 변경됐어요. 처음으로 돌아가 새 주문을 시작해 주세요.',action:'catalogChanged',context:{}}
-    const action=intent(text,context)
+    const action=intent(text)
     const basic=interpret(text,cart,null,context)
     if(!['add','recommend'].includes(action)||basic.action==='soldOut'||(action==='add'&&basic.action!=='ask'))return basic
     const input={text,cart,intent:action,history:historyOf(context),suggestion:context.suggestion}

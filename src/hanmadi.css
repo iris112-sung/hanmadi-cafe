@@ -41,7 +41,7 @@
 :is(#root,#app) .kiosk-start.hanmadi .entry-logo{position:static;transform:none;margin:0;padding:0}
 :is(#root,#app) .kiosk-start.hanmadi .entry-logo>span:last-child{border:0;padding:0;font-weight:700}
 :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-options{height:auto;margin:0}
-:is(#root,#app) .voice-progress-popup{height:min(33rem,calc(100dvh - 36px));grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
+:is(#root,#app) .voice-progress-popup{height:min(35rem,calc(100dvh - 36px));grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
 :is(#root,#app) .voice-progress-popup .voice-text input{font-size:16px}
 :is(#root,#app) .voice-progress-popup .voice-text button{font-size:16px;font-weight:700}
 @media(max-width:760px){
@@ -49,7 +49,7 @@
  :is(#root,#app) .kiosk-start.hanmadi .kiosk-entry{min-width:0}
  :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-options{gap:10px}
  :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button span{font-size:12px;white-space:normal}
- :is(#root,#app) .voice-progress-popup{inset:auto 8px 8px 8px;width:auto;max-width:none;height:min(470px,85dvh)}
+ :is(#root,#app) .voice-progress-popup{inset:auto 8px 8px 8px;width:auto;max-width:none;height:min(540px,90dvh)}
 }
 
 :is(#root,#app) .kiosk-start.hanmadi > section:first-child{grid-row:1;grid-column:1;align-self:stretch;position:relative;overflow:hidden;height:100%}

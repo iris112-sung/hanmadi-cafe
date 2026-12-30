@@ -53,19 +53,31 @@ test('추천과 취향을 이어서 한 번만 담는다',()=>{
     assert.equal(add.context.history.length,6)
     assert.deepEqual(interpret('그걸로 줘',add.cart,wrong,add.context).cart,add.cart)
 })
-test('주문 내역을 읽은 뒤 확인한 경우에만 완료한다',()=>{
-    const ask=interpret('결제해줘',cake,wrong)
-    assert.equal(ask.action,'checkout')
-    assert.deepEqual(ask.cart,cake)
-    assert.match(ask.message,/19,500/)
-    assert.equal(interpret('네',cake,null,ask.context).action,'complete')
-    assert.notEqual(interpret('네',cake,null).action,'complete')
-    const cancel=interpret('아니요',cake,null,ask.context)
-    assert.deepEqual(cancel.cart,cake)
-    assert.notEqual(interpret('네',cake,null,cancel.context).action,'complete')
-    assert.notEqual(interpret('네',[],null,ask.context).action,'complete')
+test('주문 확인은 결제를 안내하고 명시적인 완료 발화는 즉시 접수한다',()=>{
+    const review=interpret('주문 확인',cake,wrong)
+    assert.equal(review.action,'checkout')
+    assert.deepEqual(review.cart,cake)
+    assert.match(review.message,/19,500/)
+    assert.match(review.message,/결제 완료/)
+    assert.doesNotMatch(review.message,/네 또는 아니요/)
+    for(const text of ['결제 완료','결재완료','주문 완료','결제해줘','결재해달라고','이대로 결제해 주세요','주문 확정','결제가 완료','주문을 완료해줘']){
+        const completed=interpret(text,cake,wrong)
+        assert.equal(completed.action,'complete',text)
+        assert.deepEqual(completed.cart,cake,text)
+        assert.notEqual(interpret(text,[],wrong).action,'complete',text)
+    }
+    assert.notEqual(interpret('네',cake,null,review.context).action,'complete')
+    assert.notEqual(interpret('결제하지 마',cake,null,review.context).action,'complete')
 })
 
+test('음성 중지 및 취소 발화는 현재 주문을 보존한다',()=>{
+    for(const text of ['그만','그만할게요','잠깐만','취소','음성 인식 취소해줘','아니요','아메리카노 잠깐만요','아메리카노 그만']){
+        const result=interpret(text,cake,wrong)
+        assert.equal(result.action,'stop',text)
+        assert.deepEqual(result.cart,cake,text)
+    }
+    assert.equal(interpret('생딸기 케이크 취소',cake,null).cart.length,0)
+})
 test('복합 주문을 모델 연결 없이 처리하고 결제 요청은 수량을 유지한다',()=>{
     const result=interpret('아이스 아메리카노 두 잔과 버터 크루아상 한 개 주세요',[],null)
     assert.equal(result.action,'add')

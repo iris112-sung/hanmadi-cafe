@@ -202,6 +202,7 @@ function AppLayout({
     }
 
     const openEditLine = (index) => {
+        voiceOrder.stopListening()
         const m = MENUS.find((menu) => menu.id === cart[index]?.id)
         if (!m) return
         setEditingIndex(index)
@@ -236,19 +237,14 @@ function AppLayout({
         onRecommend: handleRecommend,
         onCartChange: setCart,
         onComplete: (lines) => {
-            if (checkoutLock.current) return
-            if (onCheckout || widgetDemo) {
+            if (checkoutLock.current) return false
+            if (onCheckout && !widgetDemo) {
                 setCheckoutReturnPage(activePage)
                 setInternalPage("payment")
-            } else {
-                finishDemo(lines)
+                return false
             }
-        },
-        onCheckoutReady: (lines) => {
-            if (checkoutLock.current) throw new Error(t("voice.confirming"))
-            setCart(lines)
-            setCheckoutReturnPage(activePage)
-            setInternalPage("payment")
+            finishDemo(lines)
+            return true
         },
     })
 
@@ -339,6 +335,10 @@ function AppLayout({
     // 하단 "결제하기": 레퍼런스 openTossCheckout처럼 전체 화면 결제(주문 내역 + 결제 수단)로 이동
     const handleDockPay = () => {
         if (!cart.length || checkoutLock.current) return
+        if (orderMode === "voice") {
+            voiceOrder.reviewOrder()
+            return
+        }
         voiceOrder.stopListening()
         setCheckoutReturnPage(activePage)
         setInternalPage("payment")
@@ -501,6 +501,9 @@ function AppLayout({
                     voiceProgress={{
                         phase: voiceOrder.phase,
                         transcript: voiceOrder.transcript,
+                        level: voiceOrder.level,
+                        onFinish: voiceOrder.finishSpeaking,
+                        onPause: voiceOrder.pauseListening,
                         onRetry: voiceOrder.toggleListen,
                         onType: voiceOrder.submit,
                         onReview: voiceOrder.reviewOrder,
@@ -658,7 +661,7 @@ function AppLayout({
                         type="button"
                         className="dock-cancel"
                         disabled={cart.length === 0}
-                        onClick={() => setShowClearConfirm(true)}
+                        onClick={() => { if (orderMode === "voice") voiceOrder.pauseListening(); setShowClearConfirm(true) }}
                     >
                         {t("dock.clearAll")}
                     </button>
