@@ -14,10 +14,11 @@ export default async function handler(req,res) {
     if(op==='connect' && req.method==='POST'){
         const {host,stamp,menu,signature}=req.body||{}
         if(typeof host!=='string'||!allowedHost.test(host)||!Number.isSafeInteger(stamp)||
-            Math.abs(Date.now()-stamp)>120000||!/^[a-f0-9]{64}$/.test(signature||''))return fail(res,403,'Invalid host')
-        const mac=createHmac('sha256',key).update(host+'|'+stamp+(menu?'|'+JSON.stringify(menu):'')).digest()
+            Math.abs(Date.now()-stamp)>120000||!/^[a-f0-9]{64}$/.test(signature||'')||
+            typeof menu?.revision!=='string'||!Array.isArray(menu.menus)||!menu.menus.length||menu.menus.length>100)return fail(res,403,'Invalid registration')
+        const mac=createHmac('sha256',key).update(host+'|'+stamp+'|'+JSON.stringify(menu)).digest()
         if(!timingSafeEqual(mac,Buffer.from(signature,'hex')))return fail(res,403,'Invalid registration')
-        if(menu && Array.isArray(menu.menus))await cache.set('cafe-catalog',menu,{ttl:604800})
+        await cache.set('cafe-catalog',menu,{ttl:604800})
         await cache.set('cafe-host',host,{ttl:300})
         return res.status(200).json({registered:true})
     }

@@ -79,6 +79,7 @@ export function useAiVoiceOrder({cart,onCartChange,onComplete,onCheckoutReady,on
             let result
             try{
                 result=await call('order',{text,cart:previous,context:context.current,revision},ctrl.signal)
+                if(typeof result.action!=='string'||!result.context||!Array.isArray(result.cart))throw Error('주문 서버를 갱신 중이에요.')
             }catch{
                 if(ctrl.signal.aborted)return
                 result=interpret(text,previous,null,context.current)
