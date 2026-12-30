@@ -33,6 +33,3 @@ AI 구동 PC는 Windows x64, NVIDIA CUDA 호환 GPU와 OpenSSH 클라이언트�
 
 Vercel 프로젝트의 Production 환경변수 CAFE_RELAY_KEY와 PC의 %LOCALAPPDATA%\HanmadiCafe\relay.secret에 동일한 32바이트 무작위 키를 64자리 16진수로 설정합니다. 비밀값은 프런트엔드와 Git에서 제외합니다. CAFE_URL을 자신의 프로덕션 주소로 지정하고 start-cafe.cmd를 실행하세요. 이 PC의 중계기는 임시 주소를 서명해서 90초 간격으로 Vercel에 알리며 종료된 터널을 다시 연결합니다. 진단은 /api/voice?op=status 에서 확인합니다. Vercel의 한국 리전 런타임 캐시에는 터널 호스트명만 짧게 유지합니다.
 
-## 기반 코드
-
-[EGAL-GBSW/barrier-free-kiosk](https://github.com/EGAL-GBSW/barrier-free-kiosk)의 React 터치 화면, 메뉴 데이터, 접근성 기능과 메뉴 이미지를 기반으로 작업했습니다. 원본 커밋은 SOURCE.txt에 표시합니다. 원본에는 독립적인 재배포 라이선스 파일이 없어 원본 저작물의 권리는 해당 권리자에게 있습니다. 공개 소스 재배포나 상용화 전 권한을 확인하세요. 이 저장소는 별도 이력과 배포 설정을 사용합니다.
