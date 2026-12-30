@@ -1,4 +1,5 @@
 import ports from './ports.cjs'
+import { ownerCode } from '../shared/ownerAuth.js'
 import http from 'node:http'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
@@ -32,7 +33,21 @@ export async function draft(source){
     return rows.slice(0,100).map(m=>({...m,id:null,verified:false,soldOut:false,
         temps:Array.isArray(m.temps)?m.temps:[],aliases:Array.isArray(m.aliases)?m.aliases:[]}))
 }
-export function startOwner(onSave){
+export async function ownerOperation(op, bytes, onSave) {
+    const current = () => ({...snapshot(), misses:misses(), customerUrl:process.env.CAFE_URL||'http://localhost:5173/'})
+    if(op==='data')return current()
+    if(op.startsWith('read-'))return {text:await extract(bytes,op.slice(5))}
+    const data=JSON.parse(bytes.toString())
+    if(op==='draft')return {menus:await draft(data.text)}
+    if(op==='dismiss')dismiss(data.text)
+    else if(op==='save'){
+        saveCatalog(data)
+        await onSave()
+    }else throw Error('지원하지 않는 요청이에요.')
+    return current()
+}
+
+export function startOwner(onSave, secret) {
     http.createServer(async(req,res)=>{
         res.setHeader('Cache-Control','no-store')
         res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
@@ -42,14 +57,17 @@ export function startOwner(onSave){
         try{
             const url=new URL(req.url,'http://'+host)
             if(req.method==='GET'){
-                if(url.pathname==='/data')return json({...snapshot(),misses:misses(),customerUrl:process.env.CAFE_URL||'http://localhost:5173/'})
-                const type={'/':'text/html','/owner.js':'text/javascript','/owner.css':'text/css'}[url.pathname]
+                if(url.pathname==='/data')return json(await ownerOperation('data',null,onSave))
+                if(url.pathname==='/login-code')return json(secret?{code:ownerCode(secret),url:process.env.CAFE_URL+'/owner/'}:{})
+                const type={'/':'text/html','/owner/owner.js':'text/javascript','/owner/owner.css':'text/css'}[url.pathname]
                 if(!type)return res.writeHead(404).end()
-                const asset=url.pathname==='/'?'index.html':url.pathname.slice(1)
+                const asset=url.pathname==='/'?'index.html':url.pathname.split('/').pop()
                 res.setHeader('Content-Type',type+'; charset=utf-8')
-                return res.end(await readFile(new URL('./owner/'+asset,import.meta.url)))
+                return res.end(await readFile(new URL('../public/owner/'+asset,import.meta.url)))
             }
             if(req.method!=='POST'||req.headers.origin!=='http://'+host||req.headers['x-owner']!=='1')return res.writeHead(403).end()
+            const op=url.pathname==='/read'?'read-'+url.searchParams.get('type'):url.pathname.slice(1)
+            if(!['read-png','read-jpg','read-xlsx','draft','dismiss','save'].includes(op))return res.writeHead(404).end()
             let size=0
             const chunks=[]
             for await(const chunk of req){
@@ -57,16 +75,7 @@ export function startOwner(onSave){
                 if(size>8000000)return res.writeHead(413).end()
                 chunks.push(chunk)
             }
-            const bytes=Buffer.concat(chunks)
-            if(url.pathname==='/read')return json({text:await extract(bytes,url.searchParams.get('type'))})
-            const data=JSON.parse(bytes.toString())
-            if(url.pathname==='/draft')return json({menus:await draft(data.text)})
-            if(url.pathname==='/dismiss')dismiss(data.text)
-            else if(url.pathname==='/save'){
-                saveCatalog(data)
-                onSave()
-            }else return res.writeHead(404).end()
-            json({...snapshot(),misses:misses(),customerUrl:process.env.CAFE_URL||'http://localhost:5173/'})
+            json(await ownerOperation(op,Buffer.concat(chunks),onSave))
         }catch(e){
             res.statusCode=400
             json({error:e.message})

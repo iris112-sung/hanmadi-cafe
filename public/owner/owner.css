@@ -45,3 +45,15 @@ footer{position:sticky;bottom:0;background:#f7f6f1;border-top:1px solid #ced8d2;
 .head button,.stock{margin:0}
 .title,.intro{align-items:flex-start;flex-direction:column}
 }
+.header-actions{display:flex;align-items:center;gap:12px}
+.header-actions a{white-space:nowrap}
+.header-actions button{border:1px solid #a8c3b6;background:transparent;padding:8px 12px}
+.login-panel{max-width:440px;margin:60px auto;padding:30px;background:white;border:1px solid #e0e4dd;border-radius:15px}
+.login-panel form{display:grid;gap:14px}
+.login-panel h1{font-size:28px}
+.login-panel button{width:100%}
+#login-status{min-height:1.5em;margin:0;color:#984423}
+.remote-access{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;margin-bottom:20px;background:#e6f0e9;border:1px solid #c4d6c9;border-radius:12px}
+.remote-access p{margin:4px 0 8px}
+.remote-access code{display:block;padding:8px 0;font-size:20px;letter-spacing:1px;user-select:all;text-align:center}
+@media(max-width:760px){.login-panel{margin:30px 16px}.remote-access{align-items:flex-start;flex-direction:column}.header-actions{gap:6px}.header-actions button{padding:6px 9px}header b{margin-right:6px}}

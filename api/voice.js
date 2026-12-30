@@ -1,9 +1,9 @@
 import { getCache } from '@vercel/functions'
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { allowedHost } from '../shared/relay.js'
 
 const routes = ['status', 'order', 'listen', 'speak']
 const key = process.env.CAFE_RELAY_KEY
-const allowedHost = /^(?!(?:dashboard|admin|console|account)\.)[a-z0-9-]+\.(?:a\.)?(?:free\.)?pinggy\.(?:net|link|online|pro|host|site|io)$/i
 const fail = (res, status, error) => res.status(status).json({error})
 
 export default async function handler(req,res) {

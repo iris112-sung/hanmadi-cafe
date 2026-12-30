@@ -1,4 +1,4 @@
-import {startOwner} from './owner.js'
+import {startOwner,ownerOperation} from './owner.js'
 import {loadCatalog,snapshot,recordMiss} from './catalog.js'
 import http from 'node:http'
 import {spawn} from 'node:child_process'
@@ -23,13 +23,15 @@ let count=0,windowStart=0
 async function dispatch(req,res){
     const op=req.url.split('/')[2]
     const end=(status,obj)=>res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(obj))
-    if(!['listen','order','status','speak','menu'].includes(op)||req.url!=='/kiosk/'+op||req.method!==(['menu','status'].includes(op)?'GET':'POST'))return end(404,{})
+    const ownerOps=['owner-data','owner-read-png','owner-read-jpg','owner-read-xlsx','owner-draft','owner-save','owner-dismiss']
+    const ownerRequest=ownerOps.includes(op)
+    if((ownerRequest&&!project)||(!ownerRequest&&!['listen','order','status','speak','menu'].includes(op))||req.url!=='/kiosk/'+op||req.method!==(['menu','status','owner-data'].includes(op)?'GET':'POST'))return end(404,{})
     try{
         const parts=[]
         let size=0
         for await(const chunk of req){
             size+=chunk.length
-            if(size>(op==='listen'?960000:14000))return end(413,{})
+            if(size>(op.startsWith('owner-read-')?4000000:ownerRequest?150000:op==='listen'?960000:14000))return end(413,{})
             parts.push(chunk)
         }
         const bytes=Buffer.concat(parts)
@@ -41,6 +43,10 @@ async function dispatch(req,res){
                 !timingSafeEqual(sign(op+'|'+time+'|').update(bytes).digest(),Buffer.from(sig,'hex')))return end(403,{})
             for(const [k,t] of used)if(t<Date.now()-80000)used.delete(k)
             used.set(sig,Date.now())
+        }
+        if(ownerRequest){
+            try{return end(200,await ownerOperation(op.slice(6),bytes,refresh))}
+            catch(e){return end(400,{error:e.message})}
         }
         if(op==='menu')return end(200,snapshot())
         if(Date.now()-windowStart>60000){count=0;windowStart=Date.now()}
@@ -88,7 +94,7 @@ function tunnel(){
 }
 http.createServer(dispatch).listen(port,'127.0.0.1',()=>{
     console.log('Hanmadi local bridge :'+port)
-    startOwner(()=>void refresh())
+    startOwner(()=>refresh(),secret)
     if(project)tunnel()
 })
 

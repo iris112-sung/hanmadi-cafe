@@ -1,14 +1,20 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>한마디 카페 · 메뉴 관리</title><link rel="stylesheet" href="/owner.css"></head>
+<title>한마디 카페 · 메뉴 관리</title><link rel="stylesheet" href="/owner/owner.css"></head>
 <body>
-<header><div><b>hanmadi<span>.</span></b> 매장 관리</div><a id="customer-link" href="http://localhost:5173/" target="_blank" rel="noopener">주문 화면 ↗</a></header>
-<main>
+<header><div><b>hanmadi<span>.</span></b> 매장 관리</div><div class="header-actions"><a id="customer-link" href="https://hanmadi-cafe.vercel.app/" target="_blank" rel="noopener">주문 화면 ↗</a><button id="logout" type="button" hidden>로그아웃</button></div></header>
+<section id="login" class="login-panel" hidden>
+<h1>사장님 로그인</h1><p>매장 PC의 메뉴 관리 화면에 표시된 로그인 코드를 입력해 주세요.</p>
+<form id="login-form"><label>로그인 코드<input id="login-code" type="password" autocomplete="one-time-code" required maxlength="12" placeholder="12자리 코드"></label>
+<button type="submit">로그인</button><p id="login-status" role="status"></p></form>
+</section>
+<main id="manager" hidden>
+<aside id="remote-access" class="remote-access" hidden><div><strong>다른 기기에서 메뉴 관리</strong><p>아래 코드는 10분마다 변경됩니다. 사장님만 공유해 주세요.</p><a id="remote-link" target="_blank" rel="noopener">온라인 관리 화면 열기 ↗</a></div><div><code id="remote-code"></code><button id="copy-code" type="button">코드 복사</button></div></aside>
 <section class="intro"><div><h1>우리 가게 메뉴판</h1><p>가격과 알레르기 성분을 검토한 뒤 저장해 주세요. 새 주문부터 적용됩니다.</p></div>
 <button id="new">＋ 직접 등록</button></section>
 <details id="importer" open><summary>메뉴판 가져오기</summary>
 <div class="split"><div><label class="upload">사진 또는 엑셀 선택<input id="file" type="file" accept=".jpg,.jpeg,.png,.xlsx"></label>
-<p>JPG · PNG · XLSX 첫 시트, 최대 8 MB<br>이 PC에서 글자를 읽고 메뉴 초안을 만듭니다.</p></div>
+<p>JPG · PNG · XLSX 첫 시트, <span id="file-limit">최대 8 MB</span><br>매장 PC에서 글자를 읽고 메뉴 초안을 만듭니다.</p></div>
 <div><label>인식한 메뉴판 또는 직접 붙여넣기<textarea id="source" rows="4" maxlength="5000" placeholder="아메리카노 3,000원 ICE / HOT&#10;라지 +800원, 샷 +500원"></textarea></label>
 <button id="draft">AI 초안 만들기</button></div></div></details>
 <details><summary>인식하지 못한 주문 <span id="count"></span></summary><p>발화에서 메뉴 별칭만 골라 수정해 주세요. 최근 60개 표현을 이 PC에 보관합니다.</p><div id="misses"></div></details>
@@ -32,4 +38,4 @@
 <label class="check"><input name="verified" type="checkbox" required> 가격과 알레르기 성분을 확인했습니다</label>
 </div>
 </article></template>
-<script type="module" src="/owner.js"></script></body></html>
+<script type="module" src="/owner/owner.js"></script></body></html>

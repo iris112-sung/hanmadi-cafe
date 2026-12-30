@@ -1,11 +1,23 @@
 const byId=id=>document.getElementById(id)
-const status=msg=>{byId('status').textContent=msg}
+const remote=location.pathname.startsWith('/owner')
+const status=msg=>{byId(byId('login').hidden?'status':'login-status').textContent=msg}
 let revision
+function showLogin(){
+    byId('manager').hidden=true
+    byId('login').hidden=false
+    byId('logout').hidden=true
+    byId('login-code').focus()
+}
 async function api(path,body){
-    const res=await fetch('/'+path,body?{method:'POST',headers:{'X-Owner':'1'},body:body instanceof File?body:JSON.stringify(body)}:{})
-    if(res.status===413)throw Error('8 MB 이하 파일을 선택해 주세요.')
-    const data=await res.json()
-    if(!res.ok)throw Error(data.error||'저장에 실패했어요.')
+    const [op,query]=path.split('?')
+    const url=remote?'/api/owner?op='+encodeURIComponent(op)+(query?'&'+query:''):'/'+path
+    const file=body instanceof File
+    if(file&&body.size>(remote?4000000:8000000))throw Error((remote?'4':'8')+' MB 이하 파일을 선택해 주세요.')
+    const res=await fetch(url,body!==undefined?{method:'POST',credentials:'same-origin',headers:{'X-Owner':'1','Content-Type':file?'application/octet-stream':'application/json'},body:file?body:JSON.stringify(body)}:{credentials:'same-origin',cache:'no-store'})
+    if(res.status===413)throw Error((remote?'4':'8')+' MB 이하 파일을 선택해 주세요.')
+    const data=await res.json().catch(()=>({}))
+    if(res.status===401&&remote)showLogin()
+    if(!res.ok)throw Error(data.error||'매장 PC 연결을 확인해 주세요.')
     return data
 }
 function row(m,fresh=false){
@@ -87,6 +99,9 @@ function renderMisses(list){
     }
 }
 function load(data){
+    byId('manager').hidden=false
+    byId('login').hidden=true
+    byId('logout').hidden=!remote
     revision=data.revision
     byId('customer-link').href=data.customerUrl
     byId('rows').replaceChildren(...data.menus.map(m=>row(m)))
@@ -142,4 +157,38 @@ byId('form').onsubmit=async e=>{
     }catch(err){status(err.message)}
     finally{byId('save').disabled=false}
 }
-api('data').then(load).catch(err=>status(err.message))
+async function refreshCode(){
+    try{
+        const access=await api('login-code')
+        if(!access.code)return
+        byId('remote-access').hidden=false
+        byId('remote-code').textContent=access.code
+        byId('remote-link').href=access.url
+    }catch{ /* 로컬 메뉴 관리는 계속 이용할 수 있어요. */ }
+}
+byId('copy-code').onclick=async()=>{
+    try{await navigator.clipboard.writeText(byId('remote-code').textContent);status('로그인 코드를 복사했어요.')}
+    catch{status('화면의 로그인 코드를 직접 복사해 주세요.')}
+}
+byId('login-form').onsubmit=async e=>{
+    e.preventDefault()
+    const button=e.target.querySelector('button')
+    button.disabled=true
+    try{
+        await api('login',{code:byId('login-code').value.trim()})
+        byId('login-code').value=''
+        load(await api('data'))
+    }catch(err){status(err.message)}
+    finally{button.disabled=false}
+}
+byId('logout').onclick=async()=>{
+    try{await api('logout',{});showLogin();status('로그아웃했어요.')}
+    catch(err){status(err.message)}
+}
+if(remote)byId('file-limit').textContent='최대 4 MB'
+api('data').then(load).catch(err=>{
+    if(remote)showLogin()
+    else byId('manager').hidden=false
+    status(err.message)
+})
+if(!remote){refreshCode();setInterval(refreshCode,30000)}
