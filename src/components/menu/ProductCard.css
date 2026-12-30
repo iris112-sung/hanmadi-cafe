@@ -175,3 +175,8 @@
         font-size: 1rem;
     }
 }
+
+.product-card:disabled { opacity: .66; cursor: default; }
+.product-card .badge.sold { background: #512e21; color: white; }
+.product-photo.photo-custom { background: #f1e8db; display: grid; place-items: center; }
+.photo-custom::before { content: '☕'; font-size: 3rem; }

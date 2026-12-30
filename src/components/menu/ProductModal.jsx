@@ -47,7 +47,7 @@ function ProductModalInternal({
     const [options, setOptions] = useState(initialOptions)
     const { lang, t, money, menu } = useI18n()
 
-    const { id, en, temps = [], category } = product
+    const { id, en, temps = [] } = product
     const { name, description, allergens } = menu(product)
     // 영문 부제: 영어 화면에서는 제목과 겹치므로 한국어 원래 이름을 보여줌
     const subtitle = lang === "en" ? product.name : en
@@ -113,7 +113,7 @@ function ProductModalInternal({
 
                 <div className="product-modal-image">
                     <div
-                        className={`product-photo photo-${id}`}
+                        className={`product-photo photo-${product.custom ? "custom" : id}`}
                         role="img"
                         aria-label={name}
                     />
@@ -159,7 +159,7 @@ function ProductModalInternal({
                         </fieldset>
                     )}
 
-                    {category !== "bakery" && (
+                    {product.largeExtra != null && (
                         <fieldset>
                             <legend>{t("product.size")}</legend>
                             <div className="option-row">
@@ -178,7 +178,7 @@ function ProductModalInternal({
                                             <strong>{sz}</strong>
                                             <small>
                                                 {sz === "Large"
-                                                    ? `+${money(700)}`
+                                                    ? `+${money(product.largeExtra)}`
                                                     : t("product.sizeDefault")}
                                             </small>
                                         </button>
@@ -188,7 +188,7 @@ function ProductModalInternal({
                         </fieldset>
                     )}
 
-                    {category === "coffee" && (
+                    {product.shotExtra != null && (
                         <fieldset>
                             <legend>{t("product.shots")}</legend>
                             <div className="option-row">
@@ -212,7 +212,7 @@ function ProductModalInternal({
                                             <small>
                                                 {cnt === 0
                                                     ? t("product.shotNoneDesc")
-                                                    : `+${money(cnt * 500)}`}
+                                                    : `+${money(cnt * product.shotExtra)}`}
                                             </small>
                                         </button>
                                     )

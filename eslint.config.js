@@ -18,4 +18,6 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  { files: ['api/**/*.js', 'pc/*.js', 'tests/**/*.js'], languageOptions: { globals: globals.node } },
+  { files: ['public/capture.js'], languageOptions: { globals: { AudioWorkletProcessor: 'readonly', registerProcessor: 'readonly' } } },
 ])

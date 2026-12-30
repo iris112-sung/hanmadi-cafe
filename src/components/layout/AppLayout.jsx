@@ -224,11 +224,26 @@ function AppLayout({
     }
 
     // ── 음성 주문 Web Speech API 훅 연동 ──
+    function finishDemo(lines) {
+        const number = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900 + 100)
+        setReceipt({ number, items: lines, type: orderType, total: total(lines), approved: false })
+        setInternalPage("complete")
+    }
+
     const voiceOrder = useAiVoiceOrder({
         cart,
         orderType,
         onRecommend: handleRecommend,
         onCartChange: setCart,
+        onComplete: (lines) => {
+            if (checkoutLock.current) return
+            if (onCheckout || widgetDemo) {
+                setCheckoutReturnPage(activePage)
+                setInternalPage("payment")
+            } else {
+                finishDemo(lines)
+            }
+        },
         onCheckoutReady: (lines) => {
             if (checkoutLock.current) throw new Error(t("voice.confirming"))
             setCart(lines)
@@ -343,9 +358,7 @@ function AppLayout({
                 await onCheckout({ cart, orderType, widgets })
             } else {
                 // 체험용 주문은 브라우저 안에서만 완료합니다.
-                const number = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900 + 100)
-                setReceipt({ number, items: cart, type: orderType, total: total(cart), approved: false })
-                setInternalPage("complete")
+                finishDemo(cart)
             }
         } catch (error) {
             setCheckoutError(error.message || t("dialog.errorFallback"))

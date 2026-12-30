@@ -28,3 +28,56 @@ test('취소, 금액 문의 및 확인은 주문을 추가하지 않음',()=>{
 test('목록의 모든 메뉴는 터치와 음성 가격이 동일',()=>{
  for(const item of MENUS) assert.equal(total([normalizeItem({id:item.id})]),item.price)
 })
+const cake = mergeItems([], [{id:7, quantity:3}])
+const wrong = {action:'add',items:[{id:7,quantity:3}]}
+
+test('결제와 정정은 모델의 추가 제안보다 우선한다',()=>{
+    let state={cart:cake}
+    for(const [text,qty] of [['이대로 주문할게요',3],['아니 3개만',3],['2개로 바꿔줘',2],['하나 빼줘',1]]){
+        state=interpret(text,state.cart,wrong,state.context)
+        assert.equal(state.cart[0].quantity,qty)
+    }
+})
+test('등록되지 않은 케이크를 다른 상품으로 대체하지 않는다',()=>{
+    for(const text of ['초코 케이크 하나','초코케이크 1개','아메리카노 하나랑 초코 케이크 하나']){
+        assert.deepEqual(interpret(text,[],wrong).cart,[])
+    }
+})
+test('추천과 취향을 이어서 한 번만 담는다',()=>{
+    const first=interpret('추천해줘',[],{action:'recommend',suggestion:1})
+    const sweet=interpret('달달한 거',[],{action:'recommend',suggestion:2},first.context)
+    assert.equal(sweet.suggestion,2)
+    const add=interpret('그걸로 줘',[],wrong,sweet.context)
+    assert.equal(add.cart[0].id,2)
+    assert.equal(add.cart[0].quantity,1)
+    assert.equal(add.context.history.length,6)
+    assert.deepEqual(interpret('그걸로 줘',add.cart,wrong,add.context).cart,add.cart)
+})
+test('주문 내역을 읽은 뒤 확인한 경우에만 완료한다',()=>{
+    const ask=interpret('결제해줘',cake,wrong)
+    assert.equal(ask.action,'checkout')
+    assert.deepEqual(ask.cart,cake)
+    assert.match(ask.message,/19,500/)
+    assert.equal(interpret('네',cake,null,ask.context).action,'complete')
+    assert.notEqual(interpret('네',cake,null).action,'complete')
+    const cancel=interpret('아니요',cake,null,ask.context)
+    assert.deepEqual(cancel.cart,cake)
+    assert.notEqual(interpret('네',cake,null,cancel.context).action,'complete')
+    assert.notEqual(interpret('네',[],null,ask.context).action,'complete')
+})
+
+test('복합 주문을 모델 연결 없이 처리하고 결제 요청은 수량을 유지한다',()=>{
+    const result=interpret('아이스 아메리카노 두 잔과 버터 크루아상 한 개 주세요',[],null)
+    assert.equal(result.action,'add')
+    assert.equal(result.cart.length,2)
+    assert.equal(total(result.cart),9800)
+    assert.deepEqual(interpret('3개만 결제해줘',result.cart,wrong).cart,result.cart)
+})
+
+test('추천 시 이전 음료 조건을 유지하고 등록된 메뉴만 선택한다',()=>{
+    const first=interpret('커피가 안 들어가는 딸기 음료 추천해줘',[],null)
+    assert.equal(first.suggestion,5)
+    const sweet=interpret('달달한 거',[],{action:'recommend',suggestion:2},first.context)
+    assert.equal(sweet.suggestion,5)
+    assert.equal(interpret('그걸로 줘',[],null,sweet.context).cart[0].id,5)
+})

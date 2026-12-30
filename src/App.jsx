@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, useEffect } from "react"
 import { I18nContext, createI18n } from "./i18n/context"
 import "./App.css"
 import AppLayout from "./components/layout/AppLayout"
 import PaymentResultPage from "./components/pages/PaymentResultPage"
 import { createPaymentOrder } from "./api/client"
-import { total } from "./components/menu/menuData"
+import { total, applyCatalog, revision } from "./components/menu/menuData"
 
 const widgetDemo = import.meta.env.VITE_CHECKOUT_MODE === "widget-demo"
 const testMode = import.meta.env.VITE_CHECKOUT_MODE === "toss-test"
@@ -29,6 +29,31 @@ function App() {
   const [font, setFont] = useState(0)
   const [language, setLanguage] = useState("ko")
 
+  const [version,setVersion]=useState(revision)
+  useEffect(()=>{
+    if(page!=='start')return
+    const ctrl=new AbortController()
+    async function refresh(){
+      try{
+        const res=await fetch('/api/voice?op=menu',{signal:ctrl.signal,cache:'no-store'})
+        if(!res.ok)return
+        const data=await res.json()
+        if(ctrl.signal.aborted||!data.menus?.length||data.revision===revision)return
+        applyCatalog(data)
+        setVersion(data.revision)
+        localStorage.setItem('cafe-menu',JSON.stringify(data))
+      }catch { /* 저장된 메뉴판으로 터치 주문 계속 */ }
+    }
+    refresh()
+    const timer=setInterval(refresh,15000)
+    window.addEventListener('focus',refresh)
+    return ()=>{
+      ctrl.abort()
+      clearInterval(timer)
+      window.removeEventListener('focus',refresh)
+    }
+  },[page])
+
   const goToStart = () => {
     if (paymentReturn) {
       window.history.replaceState(null, "", "/")
@@ -43,6 +68,7 @@ function App() {
   return (
     <I18nContext.Provider value={i18n}>
     <AppLayout
+      key={version}
       page={page}
       currentStep={step}
       font={font}

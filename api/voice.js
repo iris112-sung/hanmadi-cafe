@@ -12,13 +12,18 @@ export default async function handler(req,res) {
     const cache=getCache()
     const op=req.query.op
     if(op==='connect' && req.method==='POST'){
-        const {host,stamp,signature}=req.body||{}
+        const {host,stamp,menu,signature}=req.body||{}
         if(typeof host!=='string'||!allowedHost.test(host)||!Number.isSafeInteger(stamp)||
             Math.abs(Date.now()-stamp)>120000||!/^[a-f0-9]{64}$/.test(signature||''))return fail(res,403,'Invalid host')
-        const mac=createHmac('sha256',key).update(host+'|'+stamp).digest()
+        const mac=createHmac('sha256',key).update(host+'|'+stamp+(menu?'|'+JSON.stringify(menu):'')).digest()
         if(!timingSafeEqual(mac,Buffer.from(signature,'hex')))return fail(res,403,'Invalid registration')
+        if(menu && Array.isArray(menu.menus))await cache.set('cafe-catalog',menu,{ttl:604800})
         await cache.set('cafe-host',host,{ttl:300})
         return res.status(200).json({registered:true})
+    }
+    if(op==='menu' && req.method==='GET'){
+        const data=await cache.get('cafe-catalog')
+        return data?res.status(200).json(data):fail(res,503,'메뉴판 연결을 기다리는 중이에요.')
     }
     if(!routes.includes(op)||req.method!==(op==='status'?'GET':'POST'))return fail(res,404,'Unknown operation')
     if(req.headers['sec-fetch-site']==='cross-site')return fail(res,403,'Same origin only')

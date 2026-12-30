@@ -28,16 +28,17 @@ function ProductCard({ product, onSelect }) {
         <button
             type="button"
             className="product-card"
+            disabled={product.soldOut}
             onClick={() => onSelect?.(product)}
             aria-label={i18n.t("product.cardAria", { name, price: priceText })}
         >
             <div className="product-visual">
                 <div
-                    className={`product-photo photo-${id}`}
+                    className={`product-photo photo-${product.custom ? "custom" : id}`}
                     role="img"
                     aria-label={name}
                 />
-                {badge && (
+                {product.soldOut ? <span className="badge sold">품절</span> : badge && (
                     <span className={`badge ${badge.toLowerCase()}`}>
                         {badge}
                     </span>

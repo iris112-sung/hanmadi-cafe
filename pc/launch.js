@@ -1,3 +1,4 @@
+import ports from './ports.cjs'
 import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import path from 'node:path'
@@ -17,14 +18,14 @@ process.once('exit',()=>active.forEach(p=>p.kill()))
 async function check(url){
     try{return (await fetch(url,{signal:AbortSignal.timeout(3500)})).ok}catch{return false}
 }
-if(!(await check('http://127.0.0.1:18763/health'))){
+if(!(await check('http://127.0.0.1:'+ports.runtime+'/health'))){
     const assets=['llama/llama-server.exe','q3.gguf','stt/Release/whisper-server.exe','turbo.bin','py/python.exe','tts']
     const missing=assets.filter(name=>!fs.existsSync(pathTo(name)))
     if(missing.length)throw Error('CAFE_MODELS 폴더에서 필요한 파일을 찾지 못했습니다. '+missing.join(', '))
     launch(process.execPath,[path.join(home,'runtime.cjs')])
 }
 for(let retry=0;retry<60;retry++){
-    if(await check('http://127.0.0.1:18763/health') && await check('http://127.0.0.1:18763/voice-health')){
+    if(await check('http://127.0.0.1:'+ports.runtime+'/health') && await check('http://127.0.0.1:'+ports.runtime+'/voice-health')){
         launch(process.execPath,[path.join(home,'start.js')])
         break
     }

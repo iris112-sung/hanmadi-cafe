@@ -1,3 +1,5 @@
+import {startOwner} from './owner.js'
+import {loadCatalog,snapshot,recordMiss} from './catalog.js'
 import http from 'node:http'
 import {spawn} from 'node:child_process'
 import {createHmac,timingSafeEqual} from 'node:crypto'
@@ -10,7 +12,10 @@ const folder=path.dirname(fileURLToPath(import.meta.url))
 const config=path.join(process.env.LOCALAPPDATA || process.env.HOME,'HanmadiCafe')
 const secret=!process.env.CAFE_URL ? null : process.env.CAFE_RELAY_KEY||fs.readFileSync(path.join(config,'relay.secret'),'utf8').trim()
 const project=process.env.CAFE_URL
+const port=Number(process.env.CAFE_BRIDGE_PORT||29871)
 const sign=value=>createHmac('sha256',secret).update(value)
+loadCatalog()
+let refresh=()=>{}
 const tasks=new Set()
 const used=new Map()
 let count=0,windowStart=0
@@ -18,7 +23,7 @@ let count=0,windowStart=0
 async function dispatch(req,res){
     const op=req.url.split('/')[2]
     const end=(status,obj)=>res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(obj))
-    if(!['listen','order','status','speak'].includes(op)||req.url!=='/kiosk/'+op||req.method!==(op==='status'?'GET':'POST'))return end(404,{})
+    if(!['listen','order','status','speak','menu'].includes(op)||req.url!=='/kiosk/'+op||req.method!==(['menu','status'].includes(op)?'GET':'POST'))return end(404,{})
     try{
         const parts=[]
         let size=0
@@ -37,12 +42,15 @@ async function dispatch(req,res){
             for(const [k,t] of used)if(t<Date.now()-80000)used.delete(k)
             used.set(sig,Date.now())
         }
+        if(op==='menu')return end(200,snapshot())
         if(Date.now()-windowStart>60000){count=0;windowStart=Date.now()}
         if(op!=='status'&&(count++>=75||tasks.size>=4))return end(429,{})
-        const task=runModel(op,op==='listen'?bytes:JSON.parse(bytes.toString()||'{}'))
+        const payload=op==='listen'?bytes:JSON.parse(bytes.toString()||'{}')
+        const task=runModel(op,payload)
         tasks.add(task)
         let result
         try{result=await task}finally{tasks.delete(task)}
+        if(op==='order'&&result.action==='unknown')recordMiss(payload.text)
         if(op==='speak')return res.writeHead(200,{'Content-Type':'audio/wav','Cache-Control':'no-store'}).end(result)
         end(200,result)
     }catch{end(503,{error:'로컬 주문 모델이 응답하지 않아요.'})}
@@ -51,7 +59,7 @@ function tunnel(){
     const ssh=spawn('ssh.exe',['-F','NUL','-o','IdentityAgent=none','-o','IdentitiesOnly=yes','-o','IdentityFile=none',
       '-o','StrictHostKeyChecking=accept-new','-o','UserKnownHostsFile='+path.join(config,'hosts-pinggy').replaceAll('\\','/'),
       '-o','ExitOnForwardFailure=yes','-o','ServerAliveInterval=25','-o','ServerAliveCountMax=3','-o','ConnectTimeout=12',
-      '-o','NumberOfPasswordPrompts=1','-T','-R','0:127.0.0.1:19871','-p','443','anonymous@a.pinggy.io'],
+      '-o','NumberOfPasswordPrompts=1','-T','-R','0:127.0.0.1:'+port,'-p','443','anonymous@a.pinggy.io'],
       {windowsHide:true,env:{...process.env,SSH_ASKPASS_REQUIRE:'force',SSH_ASKPASS:path.join(folder,'blank.cmd')}})
     let registered=false,timer,output=''
     ssh.stdout.on('data',chunk=>{
@@ -60,23 +68,27 @@ function tunnel(){
         if(!host||registered||host.startsWith('admin.'))return
         registered=true
         async function announce(){
+            clearTimeout(timer)
             const stamp=Date.now()
+            const menu=snapshot()
             try{
                 const r=await fetch(project+'/api/voice?op=connect',{method:'POST',headers:{'Content-Type':'application/json'},
-                  body:JSON.stringify({host,stamp,signature:sign(host+'|'+stamp).digest('hex')}),signal:AbortSignal.timeout(10000)})
+                  body:JSON.stringify({host,stamp,menu,signature:sign(host+'|'+stamp+'|'+JSON.stringify(menu)).digest('hex')}),signal:AbortSignal.timeout(10000)})
                 console.log(new Date().toISOString(),'Vercel',r.status)
                 if(ssh.exitCode===null&&!ssh.signalCode)timer=setTimeout(announce,r.ok?90000:15000)
             }catch{if(ssh.exitCode===null&&!ssh.signalCode)timer=setTimeout(announce,15000)}
         }
+        refresh=announce
         announce()
     })
-    ssh.on('exit',()=>{clearTimeout(timer);setTimeout(tunnel,12000)})
+    ssh.on('exit',()=>{refresh=()=>{};clearTimeout(timer);setTimeout(tunnel,12000)})
     const kill=()=>ssh.kill()
     process.once('exit',kill)
     ssh.once('exit',()=>process.off('exit',kill))
 }
-http.createServer(dispatch).listen(19871,'127.0.0.1',()=>{
-    console.log('Hanmadi local bridge :19871')
+http.createServer(dispatch).listen(port,'127.0.0.1',()=>{
+    console.log('Hanmadi local bridge :'+port)
+    startOwner(()=>void refresh())
     if(project)tunnel()
 })
 

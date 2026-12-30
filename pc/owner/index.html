@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한마디 카페 · 메뉴 관리</title><link rel="stylesheet" href="/owner.css"></head>
+<body>
+<header><div><b>hanmadi<span>.</span></b> 매장 관리</div><a id="customer-link" href="http://localhost:5173/" target="_blank" rel="noopener">주문 화면 ↗</a></header>
+<main>
+<section class="intro"><div><h1>우리 가게 메뉴판</h1><p>가격과 알레르기 성분을 검토한 뒤 저장해 주세요. 새 주문부터 적용됩니다.</p></div>
+<button id="new">＋ 직접 등록</button></section>
+<details id="importer" open><summary>메뉴판 가져오기</summary>
+<div class="split"><div><label class="upload">사진 또는 엑셀 선택<input id="file" type="file" accept=".jpg,.jpeg,.png,.xlsx"></label>
+<p>JPG · PNG · XLSX 첫 시트, 최대 8 MB<br>이 PC에서 글자를 읽고 메뉴 초안을 만듭니다.</p></div>
+<div><label>인식한 메뉴판 또는 직접 붙여넣기<textarea id="source" rows="4" maxlength="5000" placeholder="아메리카노 3,000원 ICE / HOT&#10;라지 +800원, 샷 +500원"></textarea></label>
+<button id="draft">AI 초안 만들기</button></div></div></details>
+<details><summary>인식하지 못한 주문 <span id="count"></span></summary><p>발화에서 메뉴 별칭만 골라 수정해 주세요. 최근 60개 표현을 이 PC에 보관합니다.</p><div id="misses"></div></details>
+<div class="title"><h2>메뉴 목록 <span id="size"></span></h2><label><input type="checkbox" id="replace"> 저장할 때 이번에 가져온 메뉴만 사용</label></div>
+<form id="form"><div id="rows"></div>
+<footer><span id="status" role="status"></span><button id="save">메뉴판 저장</button></footer></form>
+</main>
+<template id="row"><article>
+<div class="head"><button class="expand" type="button" aria-expanded="false">옵션</button><label>메뉴명<input name="name" required maxlength="40"></label>
+<label>가격 (원)<input name="price" required type="number" min="0" max="9999999"></label>
+<label class="stock"><input type="checkbox" name="soldOut"> 품절</label>
+<button type="button" class="delete">삭제</button></div>
+<div class="body" hidden>
+<label>분류<select name="category"><option value="coffee">커피</option><option value="noncoffee">논커피</option><option value="frappe">프라페</option><option value="bakery">베이커리</option></select></label>
+<fieldset><legend>온도</legend><label><input name="ice" type="checkbox"> 아이스</label> <label><input name="hot" type="checkbox"> 따뜻하게</label></fieldset>
+<label>라지 추가금 (원)<input name="largeExtra" type="number" min="0" max="9999999" placeholder="빈칸은 판매 안 함"></label>
+<label>샷당 추가금 (원)<input name="shotExtra" type="number" min="0" max="9999999" placeholder="빈칸은 판매 안 함"></label>
+<label class="wide">별칭 · 쉼표로 구분<input name="aliases" placeholder="아아, 얼죽아"></label>
+<label class="wide">알레르기 성분<input name="allergens" required maxlength="100" placeholder="직접 확인 후 입력, 해당 없으면 없음"></label>
+<label class="wide">메뉴 소개<input name="description" maxlength="150"></label>
+<label class="check"><input name="verified" type="checkbox" required> 가격과 알레르기 성분을 확인했습니다</label>
+</div>
+</article></template>
+<script type="module" src="/owner.js"></script></body></html>

@@ -1,5 +1,6 @@
+const ports=require('./ports.cjs');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const dir=process.env.CAFE_MODELS||path.resolve(__dirname,'../../../work'),base='http://127.0.0.1:18764';
+const dir=process.env.CAFE_MODELS||path.resolve(__dirname,'../../../work'),base='http://127.0.0.1:'+ports.llm;
 let gpu,stt,transcribing=0,active=0;
 let synth,seq=0;
 const waiting=new Map();
@@ -38,7 +39,7 @@ const end=(status,data)=>res.writeHead(status,{'Content-Type':'application/json'
 try{
 if(req.method==='POST'&&req.url==='/speak')return await voiceRoute(req,res,end);
 
-if(req.method==='GET'&&req.url==='/voice-health')return end((await fetch('http://127.0.0.1:18765/',{signal:AbortSignal.timeout(2000)})).ok?200:503,{});
+if(req.method==='GET'&&req.url==='/voice-health')return end((await fetch('http://127.0.0.1:'+ports.stt+'/',{signal:AbortSignal.timeout(2000)})).ok?200:503,{});
 if(req.method==='POST'&&req.url==='/listen'){
  if(req.headers['content-type']!=='audio/pcm'||req.headers['sec-fetch-site']==='cross-site')return end(403,{});
  if(transcribing>=3)return end(429,{});
@@ -48,17 +49,17 @@ if(req.method==='POST'&&req.url==='/listen'){
  const wav=Buffer.alloc(44);wav.write('RIFF');wav.writeUInt32LE(n+36,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n,40);
  const form=new FormData();form.append('file',new Blob([wav,...parts],{type:'audio/wav'}),'voice.wav');form.append('language','ko');form.append('response_format','json');
  transcribing++;
- try{const r=await fetch('http://127.0.0.1:18765/inference',{method:'POST',body:form,signal:AbortSignal.timeout(25000)});if(!r.ok)return end(503,{});return end(200,{text:(await r.json()).text.trim()})}finally{transcribing--}
+ try{const r=await fetch('http://127.0.0.1:'+ports.stt+'/inference',{method:'POST',body:form,signal:AbortSignal.timeout(25000)});if(!r.ok)return end(503,{});return end(200,{text:(await r.json()).text.trim()})}finally{transcribing--}
 }
 if(req.method==='GET'&&req.url==='/health')return end((await fetch(base+'/health',{signal:AbortSignal.timeout(2000)})).ok?200:503,{model:'Qwen3-14B'});
 return end(404,{})
 }catch{if(res.headersSent)return res.end();return end(503,{})}
 });
-server.listen(18763,'127.0.0.1',()=>{
+server.listen(ports.runtime,'127.0.0.1',()=>{
 startVoice();
-stt=require('node:child_process').spawn(path.join(dir,'stt/Release/whisper-server.exe'),['-m',path.join(dir,'turbo.bin'),'--host','127.0.0.1','--port','18765','-l','ko','-t','6'],{stdio:['ignore','ignore','ignore'],windowsHide:true});
-gpu=require('node:child_process').spawn(path.join(dir,'llama/llama-server.exe'),['-m',path.join(dir,'q3.gguf'),'--host','127.0.0.1','--port','18764','-ngl','99','-c','12288','--reasoning','on','--reasoning-budget','512','-np','1','--alias','qwen'],{stdio:'inherit',windowsHide:true});
-gpu.on('exit',code=>process.exit(code||0));console.log('http://127.0.0.1:18763/')
+stt=require('node:child_process').spawn(path.join(dir,'stt/Release/whisper-server.exe'),['-m',path.join(dir,'turbo.bin'),'--host','127.0.0.1','--port',String(ports.stt),'-l','ko','-t','6',...(process.env.CAFE_GPU_LAYERS==='0'?['-ng']:[])],{stdio:['ignore','ignore','ignore'],windowsHide:true});
+gpu=require('node:child_process').spawn(path.join(dir,'llama/llama-server.exe'),['-m',path.join(dir,'q3.gguf'),'--host','127.0.0.1','--port',String(ports.llm),'-ngl',process.env.CAFE_GPU_LAYERS||'99','-c','12288','--reasoning','on','--reasoning-budget','512','-np','1','--alias','qwen'],{stdio:'inherit',windowsHide:true});
+gpu.on('exit',code=>process.exit(code||0));console.log('http://127.0.0.1:'+ports.runtime+'/')
 });
 process.on('exit',()=>{gpu?.kill();stt?.kill();synth?.kill()});
 

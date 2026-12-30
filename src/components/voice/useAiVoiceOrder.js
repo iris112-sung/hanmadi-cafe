@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
-import {MENUS, total} from '../menu/menuData'
+import {MENUS, total, revision} from '../menu/menuData'
 import {interpret} from '../menu/order'
+import {speakWithCaptions} from './koreanSpeech'
 
 async function call(op, data, signal) {
     const audio=op==='listen'
@@ -12,18 +13,21 @@ async function call(op, data, signal) {
     return op==='speak'?r.arrayBuffer():r.json()
 }
 
-export function useAiVoiceOrder({cart,onCartChange,onCheckoutReady,onRecommend}) {
+export function useAiVoiceOrder({cart,onCartChange,onComplete,onCheckoutReady,onRecommend}) {
     const [phase,setPhase]=useState('idle')
     const [speechStatus,status]=useState('')
     const [transcript,heard]=useState('')
     const [draft,setDraft]=useState('')
     const job=useRef(null)
+    const context=useRef({})
     const latest=useRef(cart)
-    useEffect(()=>{latest.current=cart},[cart])
+    const server=useRef({ready:null,checked:0})
+    useEffect(()=>{if(latest.current!==cart){ context.current={}; job.current?.abort() } latest.current=cart},[cart])
 
     function stopListening(){
         job.current?.abort()
         job.current=null
+        context.current={}
         setPhase('idle');status('');heard('');setDraft('')
     }
     useEffect(()=>()=>{job.current?.abort()},[])
@@ -58,10 +62,14 @@ export function useAiVoiceOrder({cart,onCartChange,onCheckoutReady,onRecommend})
             src.connect(ctrl.audio.destination)
             setPhase('speaking')
             await new Promise(resolve=>{src.onended=resolve;ctrl.signal.addEventListener('abort',resolve,{once:true});src.start()})
-        }catch{ /* 음성 서버가 꺼져도 메시지를 표시합니다 */ }
+        }catch{
+            if(!ctrl.signal.aborted){
+                try{await speakWithCaptions({message,signal:ctrl.signal,onCaption:()=>setPhase('speaking')})}catch{ /* 메시지는 계속 표시합니다. */ }
+            }
+        }
         if(!ctrl.signal.aborted)setPhase('retry')
     }
-    async function submit(t) {
+    async function submit(t,spokenInput=false) {
         if(!t.trim()||phase==='analyzing')return
         const ctrl=next()
         const text=t.trim().slice(0,200)
@@ -70,20 +78,74 @@ export function useAiVoiceOrder({cart,onCartChange,onCheckoutReady,onRecommend})
         try{
             let result
             try{
-                result=await call('order',{text,cart:previous},ctrl.signal)
+                result=await call('order',{text,cart:previous,context:context.current,revision},ctrl.signal)
             }catch{
                 if(ctrl.signal.aborted)return
-                result=interpret(text,previous,null)
+                result=interpret(text,previous,null,context.current)
                 result.message+=' (기본 메뉴 인식)'
             }
             if(ctrl.signal.aborted)return
+            if(result.action==='complete' && context.current.pending && previous.length){
+                await guide(ctrl,result.message)
+                if(ctrl.signal.aborted)return
+                stopListening()
+                onComplete(previous)
+                return
+            }
+            context.current=result.context||{}
             if(result.suggestion)onRecommend?.({menuIds:[result.suggestion],keywords:[],source:'ai'})
             latest.current=result.cart
             onCartChange(result.cart)
             setDraft(result.cart.map(item=>MENUS.find(m=>m.id===item.id).name+' × '+item.quantity).join(', ')+
                 (result.cart.length?' · '+total(result.cart).toLocaleString('ko-KR')+'원':''))
-            void guide(ctrl,result.message)
+            await guide(ctrl,result.message)
+            if(spokenInput && !ctrl.signal.aborted && ['add','set','remove','clear','checkout','recommend','soldOut','ask','unknown','info','cancel'].includes(result.action)){
+                await toggleListen()
+            }
         }catch(err){if(!ctrl.signal.aborted){status(err.message);setPhase('retry')}}
+    }
+    async function serverReady(signal){
+        if(Date.now()-server.current.checked<15000)return server.current.ready
+        let ready=false
+        try{
+            const response=await fetch('/api/voice?op=status',{signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])})
+            ready=response.ok&&(await response.json()).ready===true
+        }catch{ /* 브라우저 지원 여부를 확인합니다. */ }
+        if(!signal.aborted)server.current={ready,checked:Date.now()}
+        return ready
+    }
+    function listenInBrowser(ctrl){
+        const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+        if(!Recognition)return false
+        const recognition=new Recognition()
+        recognition.lang='ko-KR'
+        recognition.interimResults=false
+        recognition.maxAlternatives=1
+        let received=false
+        recognition.onstart=()=>{
+            if(ctrl.signal.aborted)return
+            setPhase('listening')
+            status('브라우저 기본 음성 인식으로 듣고 있어요. 메뉴나 주문 내용을 말씀해 주세요.')
+        }
+        recognition.onresult=event=>{
+            if(ctrl.signal.aborted)return
+            const text=event.results[event.resultIndex]?.[0]?.transcript
+            if(text?.trim()){
+                received=true
+                void submit(text,true)
+            }
+        }
+        recognition.onerror=()=>{
+            if(ctrl.signal.aborted)return
+            status('음성을 인식하지 못했어요. 다시 시도하거나 직접 입력해 주세요.')
+            setPhase('retry')
+        }
+        recognition.onend=()=>{
+            if(!ctrl.signal.aborted&&!received)setPhase('retry')
+        }
+        ctrl.signal.addEventListener('abort',()=>{try{recognition.abort()}catch{ /* 이미 종료됨 */ }},{once:true})
+        ctrl.finish=()=>recognition.stop()
+        try{recognition.start();return true}catch{return false}
     }
     async function toggleListen(){
         if(phase==='analyzing')return
@@ -92,6 +154,12 @@ export function useAiVoiceOrder({cart,onCartChange,onCheckoutReady,onRecommend})
         const {signal}=ctrl
         setPhase('starting');heard('');status('마이크 권한을 허용하거나 아래에 주문을 입력해 주세요.')
         try{
+            if(!await serverReady(signal)){
+                if(signal.aborted)return
+                if(listenInBrowser(ctrl))return
+                throw Error()
+            }
+            if(signal.aborted)return
             if(!navigator.mediaDevices?.getUserMedia)throw Error()
             const ctx=new AudioContext({sampleRate:16000})
             const timeout=setTimeout(()=>{
@@ -115,7 +183,7 @@ export function useAiVoiceOrder({cart,onCartChange,onCheckoutReady,onRecommend})
             const node=new AudioWorkletNode(ctx,'capture')
             ctx.createMediaStreamSource(stream).connect(node)
             node.connect(ctx.destination)
-            setPhase('listening');status('예를 들어 “아이스 아메리카노 두 잔”이라고 말해 주세요.')
+            setPhase('listening');status(context.current.pending?'시연 주문을 확정하려면 네, 보류하려면 아니요라고 말해 주세요.':context.current.suggestion?'그걸로 줘, 또는 원하는 맛을 말해 주세요.':'예를 들어 “아이스 아메리카노 두 잔”이라고 말해 주세요.')
             const frames=[]
             let spoken=0,quiet=0,done=false
             ctrl.finish=async()=>{
@@ -127,7 +195,7 @@ export function useAiVoiceOrder({cart,onCartChange,onCheckoutReady,onRecommend})
                     const {text}=await call('listen',new Blob(frames),signal)
                     if(signal.aborted)return
                     if(!text?.trim())throw Error()
-                    await submit(text)
+                    await submit(text,true)
                 }catch{if(!signal.aborted){setPhase('retry');status('음성을 확인하지 못했어요. 직접 입력하거나 다시 시도해 주세요.')}}
             }
             node.port.onmessage=({data})=>{
