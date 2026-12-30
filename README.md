@@ -81,6 +81,8 @@ AI 구동 PC는 Windows x64, NVIDIA CUDA 호환 GPU와 OpenSSH 클라이언트�
 - turbo.bin 및 stt/Release/whisper-server.exe — Whisper large-v3-turbo 및 whisper.cpp
 - py/python.exe 및 tts/ — Python 3.12, supertonic 1.3.1, numpy, soundfile, Supertonic 3 모델과 voice_styles
 
+한국어 안내는 설치된 Supertonic 3 INT8 경량 모델(`tts-int8/`)을 우선 사용합니다. 모델 준비는 `node pc/prepare-tts.js`로 실행하며 공개 모델 파일의 고정 버전과 SHA-256을 확인합니다. 설치 폴더는 약 103 MiB이며, 원본 모델은 약 383 MiB입니다. 경량 모델은 5회 합성 단계와 짧은 문장 캐시를 사용하고, 화면은 긴 안내를 문장별로 재생하여 시작 지연을 줄입니다. 원본 모델을 사용하려면 CAFE_TTS_VARIANT를 fp32로 설정합니다. 모델 준비 스크립트는 [Supertonic 3 INT8 파생 모델](https://huggingface.co/askurios8/supertonic-3-int8)의 mixed-fast 버전을 사용합니다.
+
 로컬 테스트는 PC에서 npm run bridge와 npm run dev를 각각 실행합니다. 로컬 중계기는 127.0.0.1:29871에만 바인딩합니다. 기존 포트가 다른 프로그램에 점유되어 기본 포트를 변경했으며 `CAFE_BRIDGE_PORT`로 지정할 수 있습니다.
 
 ## Vercel 시연

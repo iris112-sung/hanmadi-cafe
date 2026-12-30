@@ -45,7 +45,7 @@ async function loadSpeech(context, url, voice, text, signal) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, lang: "ko", voice, speed: 1.08, steps: 8, response_format: "wav" }),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(window.speechSynthesis&&window.SpeechSynthesisUtterance?2200:8000)]),
     })
     if (!response.ok || !response.headers.get("content-type")?.startsWith("audio/")) {
         throw new Error("음성을 불러올 수 없어요.")
@@ -58,15 +58,23 @@ async function playBuffer(context, buffer, signal, onStart) {
     const source = context.createBufferSource()
     source.buffer = buffer
     source.connect(context.destination)
-    const stop = () => source.stop()
+    let timer
+    let finish
+    const stop = () => {
+        try { source.stop() } catch { /* Audio already stopped. */ }
+        finish?.()
+    }
     try {
         await new Promise((resolve) => {
-            source.onended = resolve
+            finish = () => { clearTimeout(timer); resolve() }
+            source.onended = finish
             signal.addEventListener("abort", stop, { once: true })
+            timer = setTimeout(stop, Math.min(22000, (buffer.duration + 1) * 1000))
             source.start()
             onStart()
         })
     } finally {
+        clearTimeout(timer)
         signal.removeEventListener("abort", stop)
         source.disconnect()
     }

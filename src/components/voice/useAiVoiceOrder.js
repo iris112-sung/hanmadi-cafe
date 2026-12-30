@@ -3,14 +3,14 @@ import {MENUS, total, revision} from '../menu/menuData'
 import {interpret, intent} from '../menu/order'
 import {speakWithCaptions} from './koreanSpeech'
 
-async function call(op, data, signal, timeout=49000) {
+async function call(op, data, signal) {
     const audio=op==='listen'
     const r=await fetch('/api/voice?op='+op,{
         method:'POST', headers:{'Content-Type':audio?'application/octet-stream':'application/json'},
-        body:audio?data:JSON.stringify(data),signal:AbortSignal.any([signal,AbortSignal.timeout(timeout)])
+        body:audio?data:JSON.stringify(data),signal:AbortSignal.any([signal,AbortSignal.timeout(49000)])
     })
     if(!r.ok)throw Error('매장 PC에 연결할 수 없어요. 직접 입력하거나 터치로 주문해 주세요.')
-    return op==='speak'?r.arrayBuffer():r.json()
+    return r.json()
 }
 
 function pauseCapture(mic){
@@ -199,42 +199,13 @@ export function useAiVoiceOrder({cart,onCartChange,onComplete,onRecommend}) {
         status(message);changePhase('preparing')
         pauseCapture(capture.current)
         const audio=getPlayback()
-        const browserSpeech=Boolean(window.speechSynthesis&&window.SpeechSynthesisUtterance)
         try{
-            if(!audio||audio.state!=='running')throw Error()
-            const wave=await call('speak',{text:spoken,voice:'F2',speed:1.04},ctrl.signal,browserSpeech?2000:8000)
-            ctrl.signal.throwIfAborted()
-            const src=audio.createBufferSource()
-            src.buffer=await audio.decodeAudioData(wave)
-            ctrl.signal.throwIfAborted()
-            src.connect(audio.destination)
-            changePhase('speaking')
-            const stop=()=>{try{src.stop()}catch{/* 이미 재생 종료 */}}
-            try{
-                await new Promise(resolve=>{
-                    let timer
-                    const finish=()=>{
-                        clearTimeout(timer)
-                        ctrl.signal.removeEventListener('abort',cancel)
-                        resolve()
-                    }
-                    const cancel=()=>{stop();finish()}
-                    src.onended=finish
-                    ctrl.signal.addEventListener('abort',cancel,{once:true})
-                    timer=setTimeout(cancel,Math.min(22000,(src.buffer.duration+1)*1000))
-                    src.start()
-                })
-            }finally{src.disconnect()}
-        }catch{
-            if(!ctrl.signal.aborted){
-                try{
-                    await speakWithCaptions({message:spoken,signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(15000)]),onCaption:()=>changePhase('speaking')})
-                }catch{ /* 안내는 화면에 계속 표시합니다. */ }
-            }
-        }
+            await speakWithCaptions({context:audio?.state==='running'?audio:null,url:'/api/voice?op=speak',voice:'F2',
+                message:spoken,signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(20000)]),
+                onCaption:()=>changePhase('speaking')})
+        }catch{ /* 안내는 화면에 계속 표시합니다. */ }
         if(!ctrl.signal.aborted)changePhase('retry')
     }
-
     function sayCompletion(){
         const ctrl=completionAudio.current=new AbortController()
         void speakWithCaptions({message:'시연 주문이 접수되었어요.',signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(6000)]),onCaption:()=>{}}).catch(()=>{})
