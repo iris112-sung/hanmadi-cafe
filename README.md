@@ -1,5 +1,7 @@
 **[한마디 카페 시연하기 ↗](https://hanmadi-cafe.vercel.app/)**
 
+**[기술 발표 자료 다운로드 (PPTX, 2페이지) ↗](https://raw.githubusercontent.com/iris112-sung/hanmadi-cafe/main/docs/hanmadi-cafe-technical-presentation.pptx)**
+
 # 한마디 카페
 
 한국어로 말하거나 화면을 터치해 메뉴를 고르고, 주문 내역과 금액을 확인하는 카페 키오스크입니다.
