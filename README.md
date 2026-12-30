@@ -20,15 +20,21 @@
 
 | 장바구니에 담긴 음료 | 베이커리 메뉴 |
 | :---: | :---: |
-| <img src="docs/screenshots/04-cart.jpg" width="100%" alt="베이커리 탭 아래 장바구니에 담긴 아메리카노 두 잔"> | <img src="docs/screenshots/14-bakery.jpg" width="100%" alt="케이크와 크루아상이 보이는 메뉴판 두 번째 페이지"> |
+| <img src="docs/screenshots/04-cart.jpg" width="100%" alt="전체 메뉴에서 장바구니에 담긴 아메리카노 두 잔"> | <img src="docs/screenshots/14-bakery.jpg" width="100%" alt="케이크와 크루아상이 보이는 베이커리 카테고리"> |
 
 ### 음성 주문과 AI 추천
 
 **음성 주문**을 누르고 “아이스 아메리카노 두 잔과 버터 크루아상 한 개 주세요”라고 말해 보세요. 아래 캡처에서는 같은 문장을 직접 입력했습니다. AI가 정리한 수량과 합계 **9,800원**을 확인한 뒤 “주문 확인”으로 금액 안내를 듣고 “결제 완료”라고 말하거나 바로 “결제해 줘”라고 말하면 시연 접수가 완료됩니다. **주문 확인** 버튼도 이용할 수 있습니다.
 
-| 주문 문장 입력 | 주문 내역과 음성 안내 |
+| 주문 문장 입력 | 주문 반영과 음성 안내 준비 |
 | :---: | :---: |
-| <img src="docs/screenshots/06-entry.jpg" width="100%" alt="마이크를 사용하기 어려울 때 주문을 직접 입력하는 창"> | <img src="docs/screenshots/07-voice.jpg" width="100%" alt="아메리카노 두 잔과 버터 크루아상 한 개의 가격을 읽어 주는 화면"> |
+| <img src="docs/screenshots/06-entry.jpg" width="100%" alt="마이크를 사용하기 어려울 때 주문을 직접 입력하는 창"> | <img src="docs/screenshots/07-voice.jpg" width="100%" alt="아메리카노 두 잔과 버터 크루아상 한 개의 주문이 반영되고 안내를 준비하는 화면"> |
+
+음성 인식 중에는 마이크 상태가 표시되며 **말하기 완료**로 현재 발화를 전송할 수 있습니다. **음성 취소**로 안내와 인식을 중지해도 담은 메뉴는 유지됩니다.
+
+| 마이크 연결 및 듣는 중 | 음성 주문 중지 |
+| :---: | :---: |
+| <img src="docs/screenshots/16-voice-listening.jpg" width="100%" alt="마이크 연결 완료와 말하기 완료·음성 취소 버튼"> | <img src="docs/screenshots/17-voice-paused.jpg" width="100%" alt="음성 주문을 중지한 뒤에도 주문 내역이 남아 있는 화면"> |
 
 “커피가 안 들어가는 딸기 음료를 추천해 주세요”라고 물으면 메뉴판에서 조건에 맞는 음료를 골라 안내합니다.
 
@@ -54,9 +60,9 @@
 
 휴대폰 너비 390px에서 **포장**을 고르고 아이스 아메리카노에 샷을 하나 추가한 예시입니다.
 
-| 주문 시작 | 샷 추가 | 포장 주문 확인 |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/10-mobile-start.jpg" width="100%" alt="모바일 매장과 포장 선택"> | <img src="docs/screenshots/11-mobile-options.jpg" width="100%" alt="모바일 아메리카노 한 잔에 샷 한 개 추가"> | <img src="docs/screenshots/12-mobile-review.jpg" width="100%" alt="모바일 포장 주문 합계 3,500원"> |
+| 주문 시작 | 모바일 메뉴 | 샷 추가 | 포장 주문 확인 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/10-mobile-start.jpg" width="100%" alt="모바일 매장과 포장 선택"> | <img src="docs/screenshots/11-mobile-menu.jpg" width="100%" alt="모바일 메뉴 목록과 카테고리"> | <img src="docs/screenshots/11-mobile-options.jpg" width="100%" alt="모바일 아메리카노 한 잔에 샷 한 개 추가"> | <img src="docs/screenshots/12-mobile-review.jpg" width="100%" alt="모바일 포장 주문 합계 3,500원"> |
 
 ## 음성 시연 준비
 
@@ -96,6 +102,12 @@ Vercel 프로젝트의 Production 환경변수 CAFE_RELAY_KEY와 PC의 %LOCALAPP
 매장 PC에서 중계기가 실행 중일 때 브라우저로 http://127.0.0.1:19872/ 에 접속합니다. AI 모델 없이 메뉴를 직접 등록하려면 `node pc/start.js`로 로컬 중계기만 실행하고 `npm run dev`로 주문 화면을 열 수 있습니다.
 
 온라인 관리 화면은 [사장님 관리](https://hanmadi-cafe.vercel.app/owner/)에서 접속할 수 있습니다. 매장 PC의 로컬 관리 화면에서 12자리 로그인 코드를 확인하고 입력하세요. 코드는 10분마다 갱신되며 로그인 세션은 최대 8시간 유지됩니다. 온라인 메뉴판 업로드는 4 MB까지 지원하고, 기존 로컬 화면은 8 MB까지 지원합니다. 온라인 관리 화면도 매장 PC 중계기를 통해 동일한 메뉴판에 접속합니다.
+
+| 온라인 사장님 로그인 | 메뉴판 사진·엑셀 가져오기 |
+| :---: | :---: |
+| <img src="docs/screenshots/18-owner-login.jpg" width="100%" alt="사장님 전용 로그인 화면"> | <img src="docs/screenshots/20-owner-import.jpg" width="100%" alt="사진 또는 엑셀로 메뉴판을 등록하고 AI 초안을 만드는 화면"> |
+
+<img src="docs/screenshots/19-owner-menu.jpg" width="100%" alt="메뉴별 가격, 온도, 라지 및 샷 추가금, 별칭, 알레르기와 품절 여부를 수정하는 화면">
 
 1. **메뉴판 가져오기**에서 JPG, PNG, XLSX 파일을 선택합니다. 사진은 Windows OCR로 읽으며 한국어 OCR 언어팩이 필요합니다. 엑셀은 첫 번째 시트를 읽습니다.
 2. 인식된 내용을 확인하고 **AI 초안 만들기**를 누르거나 **직접 등록**으로 입력합니다. 모델이 제안한 이름, 가격, 알레르기, 온도, 크기 및 샷 추가금, 별칭을 검토합니다.
