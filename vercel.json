@@ -1,0 +1,1 @@
+{"functions":{"api/voice.js":{"maxDuration":60}},"regions":["icn1"],"headers":[{"source":"/(.*)","headers":[{"key":"Permissions-Policy","value":"microphone=(self), camera=()"},{"key":"X-Content-Type-Options","value":"nosniff"}]}]}

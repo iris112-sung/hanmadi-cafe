@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env*
+.vercel/
+*.key
+*.pem
+*.log
+*.pcm
+*.wav
+*.gguf
+*.onnx
+pc/
+tests/

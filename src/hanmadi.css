@@ -1,0 +1,75 @@
+/* 한마디 카페 · 주문 시작 및 음성 조작 */
+:is(#root,#app) .kiosk-start.hanmadi{background:#f7f5ed;display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:1fr;min-height:640px;height:100dvh}
+.cafe-cover{position:relative;isolation:isolate;overflow:hidden;background:#164538}
+ .cafe-cover img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;z-index:-2}
+.cafe-cover::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#092219a6,transparent 65%);z-index:-1}
+.intro-copy{color:#fff;padding:clamp(35px,5vw,98px);text-align:left}
+.intro-copy p{font:700 15px/1.4 Arial,sans-serif;letter-spacing:.18em}
+.intro-copy h1{font-size:clamp(42px,5.2vw,88px);line-height:1.17;letter-spacing:-.064em;margin:20px 0}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-entry{grid-area:1/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,50px);background:#faf9f4;padding:4%;border:none}
+:is(#root,#app) .kiosk-start.hanmadi .entry-logo{display:flex;flex-direction:column;align-items:center;gap:7px;color:#194a3c}
+:is(#root,#app) .kiosk-start.hanmadi .entry-logo .wordmark,.hanmadi .brand-dot{color:#174b3c;font-family:Arial,sans-serif;letter-spacing:-.065em;font-size:clamp(40px,5vw,72px)}
+:is(#root,#app) .kiosk-start.hanmadi .entry-logo>span:last-child{color:#254f42;font-size:18px}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-type-options{display:flex;width:100%;gap:16px;justify-content:center}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button{color:#fff;background:#174c3b;border:2px solid #174c3b;border-radius:24px;box-shadow:none;display:flex;flex:1;flex-direction:column;gap:10px;align-items:center;justify-content:center;max-width:260px;height:clamp(180px,29vh,280px);padding:10px;min-width:0}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button.take-out{color:#174c3b;background:#e1eee5}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button :is(svg,strong,span){color:inherit}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button strong{font-size:clamp(22px,2.1vw,34px)}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button span{font-size:clamp(13px,1.1vw,17px)}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-start-instruction{font-size:15px;color:#465a53;text-align:center}
+:is(#root,#app) .kiosk-start.hanmadi button:hover{filter:brightness(1.08)}
+:is(#root,#app) .kiosk-start.hanmadi button:focus-visible{outline:5px solid #d97c19;outline-offset:4px}
+.voice-progress-popup{grid-template-rows:auto minmax(0,1fr) auto;height:min(31rem,84dvh)}
+.voice-text{display:flex;gap:6px;flex-wrap:wrap}
+.voice-text input,.voice-text button{background:#fff;color:#163a38;font:inherit;border:1px solid #74948d;border-radius:12px;padding:10px;min-height:48px}
+.voice-text input{flex:1;min-width:120px;width:40%}
+.voice-text button{background:#174c3b;color:white;cursor:pointer}
+.voice-text button:disabled{opacity:.52}
+@media(max-width:760px){
+ :is(#root,#app) .kiosk-start.hanmadi{grid-template-columns:1fr;grid-template-rows:45% 55%;min-height:640px;overflow-y:auto}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-entry{grid-area:2/1;gap:16px;padding:4%}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button{height:clamp(134px,21vh,185px);gap:5px}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button svg{width:42px;height:42px}
+ .intro-copy{padding:24px}.intro-copy h1{font-size:38px;margin:12px 0}
+ :is(#root,#app) .kiosk-start.hanmadi .entry-logo .wordmark{font-size:38px}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-start-instruction{font-size:13px}
+ .voice-progress-popup{height:min(490px,86dvh);padding:14px}
+}
+
+:is(#root,#app) .kiosk-start.hanmadi > .cafe-cover{position:relative;grid-area:1/1;height:100%;width:100%;min-height:0;min-width:0;max-height:none;align-self:stretch}
+:is(#root,#app) .kiosk-start.hanmadi > .cafe-cover img{max-width:none;min-height:100%;inset:0;max-height:none;height:100%;width:100%;object-fit:cover;object-position:50% 65%}
+:is(#root,#app) .kiosk-start.hanmadi .entry-logo{position:static;transform:none;margin:0;padding:0}
+:is(#root,#app) .kiosk-start.hanmadi .entry-logo>span:last-child{border:0;padding:0;font-weight:700}
+:is(#root,#app) .kiosk-start.hanmadi .kiosk-type-options{height:auto;margin:0}
+:is(#root,#app) .voice-progress-popup{height:min(33rem,calc(100dvh - 36px));grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
+:is(#root,#app) .voice-progress-popup .voice-text input{font-size:16px}
+:is(#root,#app) .voice-progress-popup .voice-text button{font-size:16px;font-weight:700}
+@media(max-width:760px){
+ :is(#root,#app) .kiosk-start.hanmadi{padding:0;grid-template-rows:minmax(200px,40%) minmax(375px,1fr)}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-entry{min-width:0}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-options{gap:10px}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button span{font-size:12px;white-space:normal}
+ :is(#root,#app) .voice-progress-popup{inset:auto 8px 8px 8px;width:auto;max-width:none;height:min(470px,85dvh)}
+}
+
+:is(#root,#app) .kiosk-start.hanmadi > section:first-child{grid-row:1;grid-column:1;align-self:stretch;position:relative;overflow:hidden;height:100%}
+:is(#root,#app) .kiosk-start.hanmadi > section:first-child img{position:absolute;inset:0;height:100%;width:100%;max-height:none;object-fit:cover;object-position:50% 65%}
+:is(#root,#app) .kiosk-start.hanmadi .entry-logo .wordmark{font-size:clamp(42px,5vw,72px);line-height:1.1}
+@media(max-width:760px){
+ :is(#root,#app) .kiosk-start.hanmadi .entry-logo .wordmark{font-size:38px}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-type-button{margin:0;width:100%;min-height:132px}
+ :is(#root,#app) .kiosk-start.hanmadi .kiosk-start-instruction{margin:0}
+}
+
+html #root .kiosk-start.hanmadi .cafe-cover img, html #app .kiosk-start.hanmadi .cafe-cover img{height:100% !important;min-height:100%;object-fit:cover}
+html .kiosk-start.hanmadi .cafe-cover img{height:100%;object-fit:cover}
+html .kiosk-start.hanmadi .kiosk-entry .entry-logo{position:static!important}
+html .kiosk-start.hanmadi .entry-logo>span:last-child{border-left:none!important;margin:0!important;padding:0!important}
+html .kiosk-start.hanmadi .entry-logo .wordmark{letter-spacing:-.07em}
+html .kiosk-start.hanmadi .kiosk-entry{gap:clamp(18px,4dvh,44px)!important}
+html .kiosk-start.hanmadi .kiosk-entry .kiosk-type-options{height:auto}
+@media(max-width:740px){
+ html .kiosk-start.hanmadi .kiosk-entry{gap:13px!important}
+ html .kiosk-start.hanmadi .kiosk-entry .kiosk-type-options{width:100%;gap:8px}
+ html .kiosk-start.hanmadi .kiosk-entry .kiosk-type-button{font-size:14px;min-width:0;padding:6px}
+}
