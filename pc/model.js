@@ -1,6 +1,6 @@
 import ports from './ports.cjs'
 import { MENUS, revision } from '../src/components/menu/menuData.js'
-import {interpret,intent,historyOf} from '../src/components/menu/order.js'
+import {interpret,intent,historyOf,normalizeOrderSpeech} from '../src/components/menu/order.js'
 import {spokenKorean} from '../src/components/voice/koreanSpeech.js'
 
 const url='http://127.0.0.1:'+ports.runtime
@@ -24,7 +24,11 @@ export async function runModel(task,body) {
             headers:{'Content-Type':task==='listen'?'audio/pcm':'application/json'},
             body:task==='listen'?body:JSON.stringify({text:typeof body.text==='string'?spokenKorean(body.text):body.text,voice:'F2',speed:1.04})})
         if(!r.ok)throw Error('음성 변환 실패')
-        return task==='listen'?r.json():Buffer.from(await r.arrayBuffer())
+        if(task==='listen'){
+            const result=await r.json()
+            return {...result,text:normalizeOrderSpeech(result.text)}
+        }
+        return Buffer.from(await r.arrayBuffer())
     }
     const {text,cart=[]}=body
     if(typeof text!=='string'||!text.trim()||text.length>200||!Array.isArray(cart)||cart.length>40)throw Error('입력을 확인해 주세요.')

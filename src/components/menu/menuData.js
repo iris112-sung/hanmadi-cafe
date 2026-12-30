@@ -183,10 +183,10 @@ export function parseOrder(text,selected) {
     }
 
     const quantityText = shot ? compact.replace(shot[0], "") : compact
-    if (/-\d+(?:잔|개)|\d+\.\d+(?:잔|개)/.test(quantityText)) {
+    if (/-\d+(?:잔|개|조각|병|컵|인분)|\d+\.\d+(?:잔|개|조각|병|컵|인분)/.test(quantityText)) {
         return { error: "수량은 1개부터 99개까지 정수로 말씀해 주세요." }
     }
-    const quantities = [...quantityText.matchAll(new RegExp(`(${countPattern})(?:잔|개)`, "g"))]
+    const quantities = [...quantityText.matchAll(new RegExp(`(${countPattern})(?:잔|개|조각|병|컵|인분)`, "g"))]
     if (quantities.length > 1) {
         return { error: "한 번에 메뉴 하나씩 말씀해 주세요." }
     }

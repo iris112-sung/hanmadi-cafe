@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react'
 import {MENUS, total, revision} from '../menu/menuData'
-import {interpret, intent} from '../menu/order'
+import {interpret, intent, normalizeOrderSpeech} from '../menu/order'
 import {speakWithCaptions} from './koreanSpeech'
 
 async function call(op, data, signal) {
@@ -216,7 +216,7 @@ export function useAiVoiceOrder({cart,onCartChange,onComplete,onRecommend}) {
         const ctrl=nextJob()
         pauseCapture(capture.current)
         setLevel(0)
-        const text=t.trim().slice(0,200)
+        const text=normalizeOrderSpeech(t.trim().slice(0,200))
         heard(text);changePhase('analyzing');status('주문 내용을 확인하고 있어요.')
         const previous=latest.current
         getPlayback()

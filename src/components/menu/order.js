@@ -25,21 +25,23 @@ export function mergeItems(cart, incoming) {
 }
 
 
-const compact = s => s.replace(/[\s,.!?~。]/g,'').toLowerCase()
+const compact = s => s.normalize('NFKC').replace(/[\s,.!?~。]/g,'').toLowerCase()
 const qtyPattern = new RegExp('('+countPattern+')(?:개|잔|조각|병|컵|인분|(?=빼|추가|줘|주세요)|(?=으로|로바|만$)|$)')
 const price = cart => total(cart).toLocaleString('ko-KR')+'원'
 const unit = m => m.temps.length?'잔':'개'
 const stopVoice = /^(?:그만(?:할래|할게|할께|해|해주세요|하고싶어|요)?|잠깐만?|됐어요|음성(?:주문|인식)?(?:취소|중지|종료)(?:해줘|해주세요)?|말하기(?:취소|중지|그만)(?:해줘|해주세요)?|취소(?:해줘|해주세요)?|결[제재]취소|아니요?|아뇨)$/
 
-export function intent(text) {
+export function intent(text,found) {
     const s=compact(text)
+    const hasMenu=(found??matchMenu(s).found).length>0
     if(stopVoice.test(s)||/(?:음성(?:주문|인식)?|말하기)(?:를|을)?(?:취소|중지|종료|그만)/.test(s)||/(?:그만|그만할게|그만할래|그만하고싶어|그만해줘|그만해주세요|취소할래|취소할게|잠깐만)(?:요)?$/.test(s))return 'stop'
     if(/^(장바구니|주문|전부|모두|전체|다)(를|을)?(전부|모두|전체|다)?(비워|취소|지워|삭제)(줘|해줘|주세요|해 주세요)?$/.test(s))return 'clear'
     if(/추천/.test(s)&&/말고/.test(s)&&!/주문|결[제재]|계산/.test(s))return 'recommend'
     if(/말고|하지마|하지않|안담|안할|안해|안줘|넣지마|안살|안먹|안시|주지마|결[제재]취소|미결[제재]|결[제재]안/.test(s))return 'ask'
-    if(/얼마|가격|합계|총액|있나요|있어요|알려줘|뭐담|됐나요|되었나요|했나요|완료됐는지/.test(s))return 'info'
+    const menuRequest=hasMenu&&/(?:주문(?:할게|할께|할래|하겠|해줘|해주세요|하고싶|해요)|주실수있|주실래|주실수있을|받을수있|주세요|주십시오|부탁)/.test(s)
+    if(/얼마|가격|합계|총액|알려줘|뭐담|됐나요|되었나요|했나요|완료됐는지/.test(s)||!menuRequest&&/있나요|있어요/.test(s))return 'info'
     if(/결[제재](?:가|를|는|은)?(?:완료|해줘|해주세요|해주라|해주시겠어요|해달라|할게|할께|하겠|하기|해|해요|끝|진행|부탁)|계산(?:해줘|해주세요|할게|할께|완료|해요)|주문(?:을|이|는)?(?:완료|확정|끝|접수|진행|마칠)/.test(s)||/^(?:결[제재]|계산|확정)$/.test(s))return 'complete'
-    if(/주문확인|주문내역확인|이대로|그대로주문|이렇게주문|주문(할게|할께|하겠)|주문해줘|주문해주세요/.test(s))return 'checkout'
+    if(/주문확인|주문내역확인|이대로|그대로주문|이렇게주문/.test(s)||!hasMenu&&/주문(할게|할께|하겠|할래)|주문해줘|주문해주세요/.test(s))return 'checkout'
     if(/주문내역/.test(s))return 'info'
     if(/빼|취소|삭제|지워|제거|빼기/.test(s))return 'remove'
     if(/바꿔|바꾸|변경|수정|정정|줄여|늘려|개만|잔만|조각만|^아니.*(개|잔)|^(?:\d+|한|두|세|네)(개|잔)(으로|로)$/.test(s))return 'set'
@@ -68,6 +70,34 @@ function matchMenu(s) {
     return {found,rest}
 }
 
+// Correct common Korean speech-recognition confusions only beside an explicitly matched drink.
+// Do not guess an unregistered name or substitute products.
+export function normalizeOrderSpeech(text) {
+    if(typeof text!=='string')return ''
+    const original=text.normalize('NFKC')
+    const exact=matchMenu(compact(original))
+    const spelling=original.replace(/아메리\s*까노/g,'아메리카노')
+        .replace(/라\s*테/g,'라떼').replace(/프라\s*뻬/g,'프라페')
+        .replace(/크루\s*와상|크로\s*아상/g,'크루아상').replace(/케\s*익/g,'케이크')
+    const variant=spelling===original?exact:matchMenu(compact(spelling))
+    const useVariant=variant.found.length>exact.found.length&&exact.found.every(menu=>variant.found.includes(menu))
+    const base=useVariant?spelling:original
+    const {found,rest}=useVariant?variant:exact
+    if(!found.length||found.some(menu=>!menu.temps.length))return base
+    let normalized=base
+    if(/있잖아|있자나/.test(rest))normalized=normalized.replace(/있\s*(?:잖아|자나)(?:요)?/g,' ')
+    const wrongUnit=new RegExp(`(${countPattern})\\s*(?:잖아|잔아|잖|장|전)(?=\\s*(?:[,.!?~。]|$|이요|요|주문|주세|주실|부탁|좀|더|만|하고|이랑|랑|과|와|할게|로|으로))`,'g')
+    if(new RegExp(countPattern+'(?:잖아|잔아|잖|장|전)').test(rest))normalized=normalized.replace(wrongUnit,'$1 잔')
+    const other=rest.replace(/#/g,'').replace(/있잖아|있자나/g,'')
+    if(found.length===1&&/^(?:(?:아이스|따뜻한|따뜻하게|뜨거운|핫|라지|보통|기본|좀))*도(?:전|잔)(?:주세요|주문|이요|요|부탁해요|부탁드립니다)?$/.test(other)){
+        normalized=normalized.replace(/도\s*(?:전|잔)(?=\s*(?:[,.!?~。]|$|주세요|주문|이요|요|부탁))/g,'두 잔')
+    }
+    const corrected=matchMenu(compact(normalized)).found
+    if(corrected.length!==found.length||!found.every(menu=>corrected.includes(menu)))return base
+    return normalized.trim().replace(/\s+/g,' ')
+}
+
+const orderWords=/메뉴판에있는|메뉴판에|여기있는|여기서|주문하려고요|주문할겁니다|마실게요|마실래요|먹을게요|먹을래요|시킬게요|시킬래요|시켜주세요|주문해주시겠어요|주문해주실수있나요|주문해주실래요|주문하고싶어요|주문하겠습니다|주문할게요|주문할께요|주문할래요|주문할게|주문할께|주문해줘|주문해요|주문하면|주문해주세요|주실수있을까요|주실수있겠어요|주실수있나요|주실수있어요|주실수있을까|받을수있나요|주시겠습니까|주시면좋겠어요|주시면돼요|주실래요|주실수있죠|주실래|주시겠어요|주시겠죠|주십시오|주십쇼|부탁드리겠습니다|부탁드릴게요|부탁드립니다|부탁드려요|부탁합니다|부탁해요|부탁해|주세요|주세용|주세여|주셔요|해주세요|해주실래요|해주시겠어요|부탁|있잖아요|있잖아|있자나|그러니까|그니까|해서|그리고/g
 function recommend(s,decision,context) {
     const available=MENUS.filter(m=>!m.soldOut)
     const requested=available.find(m=>m.id===decision?.suggestion)
@@ -93,9 +123,10 @@ function recommend(s,decision,context) {
 export function interpret(text, cart, decision, context={}) {
     cart=mergeItems([],cart)
     context=context||{}
-    const s=compact(text)
-    let action=intent(text)
+    const normalized=normalizeOrderSpeech(text)
+    const s=compact(normalized)
     const {found,rest}=matchMenu(s)
+    let action=intent(normalized,found)
     if(action==='set' && found.length===1 && !cart.some(i=>i.id===found[0].id) && /(?:개|잔|조각)만/.test(s) && !/바꿔|변경|수정|정정|줄여|늘려|^아니/.test(s))action='add'
     const last=findMenu(context.suggestion)
     function reply(action,message,lines=cart,suggestion=null) {
@@ -113,6 +144,9 @@ export function interpret(text, cart, decision, context={}) {
         const m=findMenu(line.id)
         return [line.temperature==='HOT'?'따뜻한':line.temperature?'아이스':'',m.name,
             line.size==='Large'?'라지':'',line.shots?line.shots+'샷 추가':'',line.quantity+unit(m)].filter(Boolean).join(' ')
+    }
+    if(action==='info'&&found.length){
+        return reply('info',found.map(m=>m.name+(m.soldOut?'는 품절이에요.':'는 메뉴판에 있고 가격은 '+m.price.toLocaleString('ko-KR')+'원이에요.')).join(' '))
     }
     if(action==='checkout'||action==='info'){
         if(!cart.length)return ask('먼저 메뉴를 골라 주세요.')
@@ -154,14 +188,15 @@ export function interpret(text, cart, decision, context={}) {
     const accepting=action==='accept'&&!found.length
     if(accepting&&(!last||last.soldOut))return ask('어떤 메뉴로 드릴까요?')
     const named=accepting?[last]:found
-    const residue=rest.replace(/해주세요|주세요|주셔요|주실래요|주시겠어요|해서|그리고/g,'').replace(new RegExp(countPattern+'(?=개|잔|조각|컵|병|인분|샷|추가|줘|랑|이랑|그리고|하고|과|와|만|$)','g'),'')
-        .replace(/그걸로|그거로|그메뉴|그거|그걸|그것|추천한걸|그대로줘|아이스|아이스로|따뜻하게|따뜻한|뜨거운|뜨겁게|시원하게|차갑게|핫|ice|hot|라지|크게|큰걸로|큰거|large|보통|기본|레귤러|샷|추가|개|잔|조각|컵|병|인분|주문|해주시겠어요|부탁드려요|부탁합니다|부탁해요|담아|담고|주세요|주셔요|주실래요|줘|넣어|하고|해서|이랑|랑|그리고|또|같이|더|저기|저는|저도|혹시|일단|저기요|저|음|그냥|할게요|할래요|할게|할께요|해주세요|해줘|씩|이요|요|를|을|도|은|는|로|으로|과|와|만|#/g,'')
-    if(!named.length||residue||/케이크|라떼|프라페|아메리카노|에이드|스무디|주스|밀크|마카롱|베이글/.test(rest))return unknown()
+    const residue=rest.replace(orderWords,'').replace(new RegExp(countPattern+'(?=개|잔|조각|컵|병|인분|샷|추가|줘|랑|이랑|그리고|하고|과|와|만|$)','g'),'')
+        .replace(/그걸로|그거로|그메뉴|그거|그걸|그것|추천한걸|그대로줘|아이스|아이스로|따뜻하게|따뜻한|뜨거운|뜨겁게|시원하게|차갑게|핫|ice|hot|라지|크게|큰걸로|큰거|large|보통|기본|레귤러|샷|추가|개|잔|조각|컵|병|인분|주문|해주시겠어요|부탁드려요|부탁합니다|부탁해요|담아|담고|주세요|주셔요|주실래요|줘|넣어|하고|해서|이랑|랑|그리고|또|같이|더|저기|저는|저도|혹시|일단|저기요|저|음|그냥|좀|그럼|인데요|할게요|할래요|할게|할께요|해주세요|해줘|씩|이요|요|를|을|도|은|는|로|으로|과|와|만|#/g,'')
+    if(!named.length||/케이크|라떼|프라페|아메리카노|에이드|스무디|주스|밀크|마카롱|베이글/.test(rest))return unknown()
+    if(residue)return reply('unknown',named.map(m=>m.name).join(', ')+'는 메뉴판에 있어요. 주문 수량이나 옵션을 다시 말씀해 주세요.')
     if(/아이스|차갑|ice|아아|얼죽아/.test(s)&&named.length===1&&!named[0].temps.includes('ICE'))return ask('아이스 옵션이 없는 메뉴예요.')
     if(/라지|크게|large/.test(s)&&named.length===1&&named[0].largeExtra==null)return ask('라지 옵션이 없는 메뉴예요.')
     // Explicitly separated products can be handled even while the AI server is unavailable.
     if(named.length>1){
-        const parts=text.split(/\s*(?:그리고|이랑|하고|랑|,|과(?=\s)|와(?=\s))\s*/).filter(Boolean)
+        const parts=normalized.split(/\s*(?:그리고|이랑|하고|랑|,|과(?=\s)|와(?=\s))\s*/).filter(Boolean)
         if(parts.length>1){
             const results=parts.map(part=>interpret(part,[],null,{}))
             if(results.every(result=>result.action==='add')){
@@ -173,7 +208,7 @@ export function interpret(text, cart, decision, context={}) {
             }
         }
     }
-    const parsed=parseOrder(accepting?last.name+' '+text:text,named[0])
+    const parsed=parseOrder(accepting?last.name+' '+normalized:normalized,named[0])
     let items
     if(named.length===1&&!parsed.error){
         items=[{id:parsed.menu.id,...parsed.options}]

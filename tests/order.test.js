@@ -93,3 +93,35 @@ test('추천 시 이전 음료 조건을 유지하고 등록된 메뉴만 선택
     assert.equal(sweet.suggestion,5)
     assert.equal(interpret('그걸로 줘',[],null,sweet.context).cart[0].id,5)
 })
+
+test('아메리카노 주문의 실제 음성 인식 오류와 여러 주문 말투를 두 잔으로 처리한다',()=>{
+    for(const text of ['아메리카노 두잔','아메리카노 2잔','아메리카노 도전','아메리카노 두잖아','아메리카노 있잖아 아메리카노 두잖아','아메리카노 두 장','아메리까노 두 잔','아메리카노 두 잔 주문할게요','아메리카노 두잔 부탁드립니다','아메리카노 두 잔 주실 수 있나요','아메리카노 두잔 좀 주세요','아메리카노 두잔 주문하면','아메리카노 두 잔 주십시오','아메리카노 두 잔 주세용','아메리카노 두 잔 부탁해','아메리카노 두 컵','메뉴판에 있는 아메리카노 두 잔 주세요']){
+        const result=interpret(text,[],wrong)
+        assert.equal(result.action,'add',text+' '+result.message)
+        assert.equal(result.cart.length,1,text)
+        assert.equal(result.cart[0].id,1,text)
+        assert.equal(result.cart[0].quantity,2,text)
+        assert.equal(total(result.cart),6000,text)
+    }
+})
+
+test('메뉴판 전체 상품과 다른 외래어 표기를 주문할 수 있지만 미등록 메뉴는 대체하지 않는다',()=>{
+    for(const menu of MENUS){
+        const text=menu.name+(menu.temps.length?' 두 잔 ':' 두 개 ')+'주문할게요'
+        const result=interpret(text,[],null)
+        assert.equal(result.action,'add',text+' '+result.message)
+        assert.equal(result.cart[0].id,menu.id,text)
+        assert.equal(result.cart[0].quantity,2,text)
+    }
+    assert.equal(interpret('카페 라테 두 잔',[],null).cart[0].id,3)
+    assert.equal(interpret('생딸기 케익 두 개',[],null).cart[0].id,7)
+    for(const text of ['초코 케익 하나','초코 아메리카노 도전','아메리카노 두 잔 그리고 초코 케이크 하나','아메리카노와 망고 스무디 한 잔']){
+        const result=interpret(text,[],wrong)
+        assert.equal(result.cart.length,0,text)
+    }
+    const present=interpret('아메리카노 있어요?',[],null)
+    assert.equal(present.action,'info')
+    assert.match(present.message,/메뉴판에 있고/)
+    assert.equal(interpret('아메리카노 민트향',[],null).cart.length,0)
+    assert.match(interpret('아메리카노 민트향',[],null).message,/아메리카노는 메뉴판에 있어요/)
+})
